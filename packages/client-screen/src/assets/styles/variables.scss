@@ -1,0 +1,27 @@
+// Guochao Red & Gold Theme for Big Screen
+
+// Primary colors
+$color-primary: #c41230;
+$color-primary-light: #e8384f;
+$color-primary-dark: #9a0e26;
+
+$color-gold: #d4a84b;
+$color-gold-light: #f0c96a;
+$color-gold-dark: #b8923f;
+
+// Background
+$color-bg-dark: #0a0a0a;
+$color-bg-gradient: linear-gradient(180deg, #1a0a0a 0%, #0a0a0a 50%, #0a0510 100%);
+
+// Text
+$color-text-light: #ffffff;
+$color-text-muted: rgba(255, 255, 255, 0.6);
+
+// Glow effects
+$glow-red: 0 0 20px rgba($color-primary, 0.5), 0 0 40px rgba($color-primary, 0.3);
+$glow-gold: 0 0 20px rgba($color-gold, 0.5), 0 0 40px rgba($color-gold, 0.3);
+
+// Animations
+$transition-fast: 0.2s ease;
+$transition-normal: 0.4s ease;
+$transition-slow: 0.8s ease;
