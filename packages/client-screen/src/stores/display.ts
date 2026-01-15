@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref, computed, shallowRef } from 'vue';
+import { ref, computed, shallowRef, watch } from 'vue';
 import { io, Socket } from 'socket.io-client';
 import type {
   ServerToClientEvents,
@@ -7,6 +7,8 @@ import type {
   DrawStartPayload,
   DrawWinnerPayload,
   VoteUpdatePayload,
+  AdminState,
+  SystemPhase,
 } from '@gala/shared/types';
 import { SOCKET_EVENTS } from '@gala/shared/constants';
 
@@ -67,7 +69,7 @@ export const useDisplayStore = defineStore('display', () => {
         userId: 'screen_main',
         userName: 'Main Display',
         role: 'screen',
-      }, () => {});
+      }, () => { });
     });
 
     socketInstance.on('disconnect', (reason) => {
@@ -105,6 +107,28 @@ export const useDisplayStore = defineStore('display', () => {
     socketInstance.on('vote:updated' as any, (data: VoteUpdatePayload) => {
       // Emit custom event for components to handle
       window.dispatchEvent(new CustomEvent('vote:updated', { detail: data }));
+    });
+
+    // Admin state sync - listen for phase changes from director console
+    socketInstance.on(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, (state: AdminState) => {
+      console.log('[Screen] Admin state sync received:', state.systemPhase);
+
+      // Map SystemPhase to display mode
+      const phaseToMode: Record<SystemPhase, 'idle' | 'voting' | 'draw' | 'results'> = {
+        'IDLE': 'idle',
+        'VOTING': 'voting',
+        'LOTTERY': 'draw',
+        'RESULTS': 'results',
+      };
+
+      const newMode = phaseToMode[state.systemPhase] || 'idle';
+      if (currentMode.value !== newMode) {
+        currentMode.value = newMode;
+        // Emit custom event for App.vue to handle route navigation
+        window.dispatchEvent(new CustomEvent('screen:mode_change', {
+          detail: { mode: newMode, phase: state.systemPhase }
+        }));
+      }
     });
 
     socket.value = socketInstance as GalaSocket;

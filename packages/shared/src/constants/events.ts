@@ -26,6 +26,14 @@ export const SOCKET_EVENTS = {
   // Sync events
   SYNC_REQUEST: 'sync:request',
   SYNC_STATE: 'sync:state',
+
+  // Admin control events
+  ADMIN_PHASE_CHANGE: 'admin:phase_change',
+  ADMIN_VOTING_CONTROL: 'admin:voting_control',
+  ADMIN_LOTTERY_CONTROL: 'admin:lottery_control',
+  ADMIN_EMERGENCY_RESET: 'admin:emergency_reset',
+  ADMIN_STATE_SYNC: 'admin:state_sync',
+  ADMIN_MUSIC_CONTROL: 'admin:music_control',
 } as const;
 
 export const SOCKET_ROOMS = {

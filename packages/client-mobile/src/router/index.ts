@@ -14,11 +14,6 @@ const router = createRouter({
       component: () => import('../views/VoteView.vue'),
     },
     {
-      path: '/vote/:category',
-      name: 'vote-category',
-      component: () => import('../views/VoteCategoryView.vue'),
-    },
-    {
       path: '/result',
       name: 'result',
       component: () => import('../views/ResultView.vue'),

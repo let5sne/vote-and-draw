@@ -5,7 +5,9 @@ import { redis } from '../config/redis';
 import { config } from '../config';
 import { logger } from '../utils/logger';
 import { voteService } from '../services/vote.service';
-import { SOCKET_EVENTS, SOCKET_ROOMS } from '@gala/shared/constants';
+import { votingEngine } from '../services/voting.engine';
+import { adminService } from '../services/admin.service';
+import { SOCKET_EVENTS, SOCKET_ROOMS, TICKET_TYPES, type TicketType } from '@gala/shared/constants';
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
@@ -16,6 +18,12 @@ import type {
   AckCallback,
   VoteCategory,
   ConnectionAckPayload,
+  PhaseChangePayload,
+  VotingControlPayload,
+  LotteryControlPayload,
+  EmergencyResetPayload,
+  MusicControlPayload,
+  AdminState,
 } from '@gala/shared/types';
 
 export type GalaSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -44,6 +52,9 @@ export async function initializeSocket(httpServer: HttpServer): Promise<GalaServ
   await Promise.all([pubClient.connect(), subClient.connect()]);
 
   io.adapter(createAdapter(pubClient, subClient));
+
+  // Initialize admin service
+  await adminService.initialize();
 
   // Connection handler
   io.on('connection', handleConnection);
@@ -77,6 +88,31 @@ function handleConnection(socket: GalaSocket): void {
   // Sync request
   socket.on(SOCKET_EVENTS.SYNC_REQUEST, () => {
     handleSyncRequest(socket);
+  });
+
+  // Admin events
+  socket.on(SOCKET_EVENTS.ADMIN_PHASE_CHANGE as any, (data: PhaseChangePayload, callback: AckCallback<void>) => {
+    handlePhaseChange(socket, data, callback);
+  });
+
+  socket.on(SOCKET_EVENTS.ADMIN_VOTING_CONTROL as any, (data: VotingControlPayload, callback: AckCallback<void>) => {
+    handleVotingControl(socket, data, callback);
+  });
+
+  socket.on(SOCKET_EVENTS.ADMIN_LOTTERY_CONTROL as any, (data: LotteryControlPayload, callback: AckCallback<any>) => {
+    handleLotteryControl(socket, data, callback);
+  });
+
+  socket.on(SOCKET_EVENTS.ADMIN_MUSIC_CONTROL as any, (data: MusicControlPayload, callback: AckCallback<void>) => {
+    handleMusicControl(socket, data, callback);
+  });
+
+  socket.on(SOCKET_EVENTS.ADMIN_EMERGENCY_RESET as any, (data: EmergencyResetPayload, callback: AckCallback<void>) => {
+    handleEmergencyReset(socket, data, callback);
+  });
+
+  socket.on(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, () => {
+    handleAdminStateSync(socket);
   });
 
   // Disconnect handler
@@ -148,6 +184,7 @@ async function handleJoin(
 
 /**
  * Handle vote submission via WebSocket
+ * Supports both new TicketType system (7-ticket) and legacy VoteCategory system
  */
 async function handleVoteSubmit(
   socket: GalaSocket,
@@ -165,37 +202,86 @@ async function handleVoteSubmit(
     return;
   }
 
-  try {
-    const result = await voteService.submitVote(
-      userId,
-      data.category as VoteCategory,
-      data.candidateId,
-      data.localId
-    );
-
-    if (!result.success) {
-      callback({
-        success: false,
-        error: result.error as any,
-        message: result.message,
-      });
-      return;
-    }
-
-    // Broadcast vote update to all clients
-    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
-      candidateId: data.candidateId,
-      category: data.category,
-      totalVotes: result.new_count!,
-      delta: 1,
-    });
-
+  // Check if voting is open
+  const votingStatus = adminService.getVotingStatus();
+  if (!votingStatus.isOpen) {
     callback({
-      success: true,
-      data: {
-        newCount: result.new_count!,
-      },
+      success: false,
+      error: 'VOTING_CLOSED',
+      message: votingStatus.reason,
     });
+    return;
+  }
+
+  try {
+    // Check if this is a TicketType (new 7-ticket system) or VoteCategory (legacy)
+    const category = data.category as string;
+    const isTicketType = TICKET_TYPES.includes(category as TicketType);
+
+    if (isTicketType) {
+      // Use new voting engine for 7-ticket system
+      const result = await votingEngine.castVote(
+        userId,
+        data.candidateId,
+        category as TicketType
+      );
+
+      if (!result.success) {
+        callback({
+          success: false,
+          error: result.error as any,
+          message: result.message,
+        });
+        return;
+      }
+
+      // Broadcast vote update to all clients
+      io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
+        candidateId: data.candidateId,
+        category: category,
+        totalVotes: result.new_count!,
+        delta: 1,
+      });
+
+      callback({
+        success: true,
+        data: {
+          newCount: result.new_count!,
+        },
+      });
+    } else {
+      // Use legacy vote service for VoteCategory system
+      const result = await voteService.submitVote(
+        userId,
+        data.category as VoteCategory,
+        data.candidateId,
+        data.localId
+      );
+
+      if (!result.success) {
+        callback({
+          success: false,
+          error: result.error as any,
+          message: result.message,
+        });
+        return;
+      }
+
+      // Broadcast vote update to all clients
+      io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
+        candidateId: data.candidateId,
+        category: data.category,
+        totalVotes: result.new_count!,
+        delta: 1,
+      });
+
+      callback({
+        success: true,
+        data: {
+          newCount: result.new_count!,
+        },
+      });
+    }
   } catch (error) {
     logger.error({ socketId: socket.id, userId, error }, 'Vote submit error');
     callback({
@@ -263,4 +349,130 @@ export function getIO(): GalaServer {
     throw new Error('Socket.io not initialized');
   }
   return io;
+}
+
+// ============================================================================
+// Admin Event Handlers
+// ============================================================================
+
+/**
+ * Handle system phase change
+ */
+async function handlePhaseChange(
+  socket: GalaSocket,
+  data: PhaseChangePayload,
+  callback: AckCallback<void>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.setPhase(data.phase);
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+
+/**
+ * Handle voting control
+ */
+async function handleVotingControl(
+  socket: GalaSocket,
+  data: VotingControlPayload,
+  callback: AckCallback<void>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.controlVoting(data.action);
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+
+/**
+ * Handle lottery control
+ */
+async function handleLotteryControl(
+  socket: GalaSocket,
+  data: LotteryControlPayload,
+  callback: AckCallback<any>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.controlLottery(data.action, data.round);
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true, data: result.data });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+
+/**
+ * Handle music control
+ */
+async function handleMusicControl(
+  socket: GalaSocket,
+  data: MusicControlPayload,
+  callback: AckCallback<void>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.controlMusic(data.action, data.track);
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+
+/**
+ * Handle emergency reset
+ */
+async function handleEmergencyReset(
+  socket: GalaSocket,
+  data: EmergencyResetPayload,
+  callback: AckCallback<void>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.emergencyReset(data.scope, data.confirmCode);
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+
+/**
+ * Handle admin state sync request
+ */
+function handleAdminStateSync(socket: GalaSocket): void {
+  socket.emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
 }

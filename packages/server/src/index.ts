@@ -4,6 +4,7 @@ import { config } from './config';
 import { connectRedis } from './config/redis';
 import { initializeSocket } from './socket';
 import { loadLuaScripts } from './services/vote.service';
+import { loadVotingScripts } from './services/voting.engine';
 
 async function main(): Promise<void> {
   try {
@@ -14,6 +15,7 @@ async function main(): Promise<void> {
     // Load Lua scripts
     logger.info('Loading Lua scripts...');
     await loadLuaScripts();
+    await loadVotingScripts();
 
     // Create HTTP server
     const httpServer = createServer(app);

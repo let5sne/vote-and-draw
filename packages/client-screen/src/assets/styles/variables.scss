@@ -1,17 +1,20 @@
-// Guochao Red & Gold Theme for Big Screen
+// Guochao Red & Gold Theme for Big Screen - Cinematic Edition
 
-// Primary colors
-$color-primary: #c41230;
+// Primary colors (Dan-sha Red)
+$color-primary: #c21f30;
 $color-primary-light: #e8384f;
 $color-primary-dark: #9a0e26;
 
-$color-gold: #d4a84b;
-$color-gold-light: #f0c96a;
-$color-gold-dark: #b8923f;
+// Gold palette (Champagne Gold)
+$color-gold: #f0c239;
+$color-gold-light: #ffd966;
+$color-gold-dark: #d4a84b;
+$color-gold-deep: #b8923f;
 
-// Background
+// Cinematic background
 $color-bg-dark: #0a0a0a;
-$color-bg-gradient: linear-gradient(180deg, #1a0a0a 0%, #0a0a0a 50%, #0a0510 100%);
+$color-bg-wine: #2a0a0e;
+$color-bg-gradient: linear-gradient(180deg, #2a0a0e 0%, #1a0808 50%, #0a0505 100%);
 
 // Text
 $color-text-light: #ffffff;

@@ -100,7 +100,7 @@ async function handleEnter() {
 </template>
 
 <style lang="scss" scoped>
-@import '../assets/styles/variables.scss';
+@use '../assets/styles/variables.scss' as *;
 
 .home-view {
   min-height: 100vh;

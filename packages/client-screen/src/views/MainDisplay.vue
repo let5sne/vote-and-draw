@@ -1,248 +1,294 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { useDisplayStore } from '../stores/display';
+import { BackgroundEffect } from '../pixi/BackgroundEffect';
 
-const router = useRouter();
 const displayStore = useDisplayStore();
 
-const currentTime = ref(new Date().toLocaleTimeString('zh-CN'));
+// Pixi.js background
+const canvasRef = ref<HTMLCanvasElement | null>(null);
+let backgroundEffect: BackgroundEffect | null = null;
 
-// Update time every second
-onMounted(() => {
-  setInterval(() => {
+// Time display
+const currentTime = ref(new Date().toLocaleTimeString('zh-CN'));
+let timeInterval: ReturnType<typeof setInterval> | null = null;
+
+onMounted(async () => {
+  // Connect to socket
+  displayStore.connect();
+
+  // Initialize Pixi.js background
+  if (canvasRef.value) {
+    backgroundEffect = new BackgroundEffect();
+    await backgroundEffect.init(canvasRef.value);
+  }
+
+  // Update time every second
+  timeInterval = setInterval(() => {
     currentTime.value = new Date().toLocaleTimeString('zh-CN');
   }, 1000);
 });
 
-function goToDraw() {
-  router.push('/draw');
-}
-
-function goToResults() {
-  router.push('/results');
-}
+onUnmounted(() => {
+  if (backgroundEffect) {
+    backgroundEffect.destroy();
+  }
+  if (timeInterval) {
+    clearInterval(timeInterval);
+  }
+});
 </script>
 
 <template>
-  <div class="main-display">
-    <!-- Background particles will be added via Pixi.js -->
-    <div class="background-overlay"></div>
+  <div class="cinematic-display">
+    <!-- Pixi.js Canvas Background -->
+    <canvas ref="canvasRef" class="background-canvas"></canvas>
 
-    <!-- Header -->
-    <header class="header">
-      <div class="logo">
-        <span class="year gold-text">2026</span>
-        <span class="title">年会盛典</span>
-      </div>
-      <div class="status">
-        <span class="online-count">
-          <span class="dot"></span>
-          {{ displayStore.onlineUsers }} 人在线
-        </span>
-        <span class="time">{{ currentTime }}</span>
-      </div>
-    </header>
+    <!-- Corner Decorations -->
+    <div class="corner-decoration top-left"></div>
+    <div class="corner-decoration top-right"></div>
+    <div class="corner-decoration bottom-left"></div>
+    <div class="corner-decoration bottom-right"></div>
 
-    <!-- Main content -->
+    <!-- Main Content -->
     <main class="content">
-      <div class="welcome-section">
-        <h1 class="main-title">
-          <span class="gold-text">马到成功</span>
-        </h1>
-        <p class="subtitle">2026 年度盛典</p>
+      <!-- Central Title -->
+      <div class="title-section">
+        <h1 class="main-title liquid-gold">马到成功</h1>
+        <div class="subtitle-wrapper">
+          <span class="year">2026</span>
+          <span class="divider">·</span>
+          <span class="event">年度盛典</span>
+        </div>
       </div>
 
-      <!-- Action buttons -->
-      <div class="actions">
-        <button class="action-btn draw-btn" @click="goToDraw">
-          <span class="icon">🎁</span>
-          <span class="text">幸运抽奖</span>
-        </button>
-        <button class="action-btn results-btn" @click="goToResults">
-          <span class="icon">📊</span>
-          <span class="text">投票结果</span>
-        </button>
-      </div>
+      <!-- Particle Ring Placeholder -->
+      <div class="particle-ring"></div>
     </main>
 
-    <!-- Decorative elements -->
-    <div class="decoration left-lantern"></div>
-    <div class="decoration right-lantern"></div>
+    <!-- Status Footer -->
+    <footer class="status-footer">
+      <div class="status-item">
+        <span class="dot online"></span>
+        <span class="label">{{ displayStore.onlineUsers }} 人在线</span>
+      </div>
+      <div class="status-item time">
+        <span class="label">{{ currentTime }}</span>
+      </div>
+      <div class="status-item">
+        <span class="dot" :class="displayStore.isConnected ? 'ready' : 'offline'"></span>
+        <span class="label">{{ displayStore.isConnected ? '已连接' : '未连接' }}</span>
+      </div>
+    </footer>
   </div>
 </template>
 
 <style lang="scss" scoped>
-@import '../assets/styles/variables.scss';
+@use '../assets/styles/variables.scss' as *;
 
-.main-display {
+.cinematic-display {
   width: 100%;
   height: 100%;
-  background: $color-bg-gradient;
   position: relative;
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
+  background: $color-bg-wine;
 }
 
-.background-overlay {
+.background-canvas {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.5) 100%);
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 30px 50px;
-  position: relative;
+// Corner decorations (Chinese knot pattern)
+.corner-decoration {
+  position: absolute;
+  width: 120px;
+  height: 120px;
   z-index: 10;
+  opacity: 0.6;
+  pointer-events: none;
 
-  .logo {
-    display: flex;
-    align-items: baseline;
-    gap: 16px;
-
-    .year {
-      font-size: 48px;
-      font-weight: bold;
-    }
-
-    .title {
-      font-size: 24px;
-      color: $color-text-light;
-      letter-spacing: 4px;
-    }
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    background: $color-gold;
   }
 
-  .status {
-    display: flex;
-    align-items: center;
-    gap: 30px;
-    font-size: 18px;
-    color: $color-text-muted;
+  &::before {
+    width: 80px;
+    height: 2px;
+  }
 
-    .online-count {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+  &::after {
+    width: 2px;
+    height: 80px;
+  }
 
-      .dot {
-        width: 10px;
-        height: 10px;
-        background: #52c41a;
-        border-radius: 50%;
-        animation: pulse 2s infinite;
-      }
-    }
+  &.top-left {
+    top: 40px;
+    left: 40px;
+
+    &::before { top: 0; left: 0; }
+    &::after { top: 0; left: 0; }
+  }
+
+  &.top-right {
+    top: 40px;
+    right: 40px;
+
+    &::before { top: 0; right: 0; }
+    &::after { top: 0; right: 0; }
+  }
+
+  &.bottom-left {
+    bottom: 40px;
+    left: 40px;
+
+    &::before { bottom: 0; left: 0; }
+    &::after { bottom: 0; left: 0; }
+  }
+
+  &.bottom-right {
+    bottom: 40px;
+    right: 40px;
+
+    &::before { bottom: 0; right: 0; }
+    &::after { bottom: 0; right: 0; }
   }
 }
 
 .content {
-  flex: 1;
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  position: relative;
-  z-index: 10;
 }
 
-.welcome-section {
+.title-section {
   text-align: center;
-  margin-bottom: 80px;
 
   .main-title {
-    font-size: 120px;
-    font-weight: bold;
-    margin-bottom: 20px;
-    text-shadow: $glow-gold;
+    font-size: 160px;
+    font-weight: 900;
+    letter-spacing: 20px;
+    margin-bottom: 30px;
   }
 
-  .subtitle {
-    font-size: 36px;
+  .subtitle-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    font-size: 32px;
     color: $color-text-muted;
     letter-spacing: 8px;
-  }
-}
 
-.actions {
-  display: flex;
-  gap: 60px;
-
-  .action-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    padding: 40px 60px;
-    border: 2px solid $color-gold;
-    border-radius: 20px;
-    background: rgba($color-gold, 0.1);
-    cursor: pointer;
-    transition: all $transition-normal;
-
-    &:hover {
-      background: rgba($color-gold, 0.2);
-      transform: translateY(-5px);
-      box-shadow: $glow-gold;
-    }
-
-    .icon {
-      font-size: 64px;
-    }
-
-    .text {
-      font-size: 24px;
+    .year {
       color: $color-gold;
-      letter-spacing: 4px;
-    }
-  }
-
-  .draw-btn {
-    border-color: $color-primary;
-    background: rgba($color-primary, 0.1);
-
-    &:hover {
-      background: rgba($color-primary, 0.2);
-      box-shadow: $glow-red;
+      font-weight: bold;
     }
 
-    .text {
-      color: $color-primary-light;
+    .divider {
+      color: $color-gold-dark;
+    }
+
+    .event {
+      color: $color-text-light;
     }
   }
 }
 
-.decoration {
+.particle-ring {
   position: absolute;
-  width: 80px;
-  height: 120px;
-  background: linear-gradient(180deg, $color-primary 0%, $color-primary-dark 100%);
-  border-radius: 50% 50% 45% 45%;
-  opacity: 0.6;
+  width: 600px;
+  height: 600px;
+  border: 1px solid rgba($color-gold, 0.1);
+  border-radius: 50%;
+  animation: rotate-slow 60s linear infinite;
+  pointer-events: none;
 
-  &.left-lantern {
-    top: 100px;
-    left: 50px;
-    animation: float 4s ease-in-out infinite;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 40px;
+    border: 1px solid rgba($color-gold, 0.15);
+    border-radius: 50%;
+    animation: rotate-slow 45s linear infinite reverse;
   }
 
-  &.right-lantern {
-    top: 100px;
-    right: 50px;
-    animation: float 4s ease-in-out infinite 1s;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 80px;
+    border: 1px solid rgba($color-gold, 0.08);
+    border-radius: 50%;
+    animation: rotate-slow 30s linear infinite;
   }
+}
+
+.status-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 60px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent);
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: $color-text-muted;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+
+    &.online {
+      background: #52c41a;
+      box-shadow: 0 0 10px rgba(82, 196, 26, 0.5);
+      animation: pulse 2s infinite;
+    }
+
+    &.ready {
+      background: $color-gold;
+      box-shadow: 0 0 10px rgba($color-gold, 0.5);
+    }
+
+    &.offline {
+      background: #666;
+    }
+  }
+
+  &.time {
+    font-size: 18px;
+    color: $color-text-light;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes rotate-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50% { transform: translateY(-15px) rotate(3deg); }
 }
 </style>

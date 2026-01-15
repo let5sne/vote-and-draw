@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import { useDisplayStore } from './stores/display';
 
+const router = useRouter();
+const route = useRoute();
 const displayStore = useDisplayStore();
 const isFullscreen = ref(false);
+
+// Mode to route mapping
+const modeRoutes: Record<string, string> = {
+  'idle': '/',
+  'voting': '/screen/voting',
+  'draw': '/screen/draw',
+  'results': '/screen/results',
+};
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
@@ -15,6 +26,18 @@ function toggleFullscreen() {
   }
 }
 
+// Handle mode change from director console
+function handleModeChange(event: Event) {
+  const { mode } = (event as CustomEvent).detail;
+  const targetRoute = modeRoutes[mode];
+  
+  // Only navigate if we're on a screen route (not admin routes)
+  if (targetRoute && !route.path.startsWith('/admin')) {
+    console.log('[App] Navigating to:', targetRoute);
+    router.push(targetRoute);
+  }
+}
+
 onMounted(() => {
   displayStore.connect();
 
@@ -22,10 +45,14 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', () => {
     isFullscreen.value = !!document.fullscreenElement;
   });
+
+  // Listen for mode changes from director console
+  window.addEventListener('screen:mode_change', handleModeChange);
 });
 
 onUnmounted(() => {
   displayStore.disconnect();
+  window.removeEventListener('screen:mode_change', handleModeChange);
 });
 </script>
 

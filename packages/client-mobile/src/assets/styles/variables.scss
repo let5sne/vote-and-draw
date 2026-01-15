@@ -1,13 +1,20 @@
 // Guochao Red & Gold Theme Variables
+// Year of the Horse Edition - 马年国潮主题
 
-// Primary colors - 国潮红金配色
-$color-primary: #c41230; // 中国红
+// Primary colors - 丹砂红
+$color-primary: #C21F30; // Dan-sha Red
 $color-primary-light: #e8384f;
 $color-primary-dark: #9a0e26;
 
-$color-gold: #d4a84b; // 金色
-$color-gold-light: #f0c96a;
-$color-gold-dark: #b8923f;
+// Gold colors - 香槟金
+$color-gold: #F0C239; // Champagne Gold
+$color-gold-light: #f5d76e;
+$color-gold-dark: #d4a84b;
+
+// Glassmorphism surfaces
+$color-surface-glass: rgba(194, 31, 48, 0.85);
+$color-surface-glass-light: rgba(194, 31, 48, 0.6);
+$backdrop-blur: blur(12px);
 
 // Background colors
 $color-bg-primary: #fff5f5;

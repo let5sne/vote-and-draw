@@ -1,227 +1,135 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted } from 'vue';
+import { useVotingStore } from '../stores/voting';
 import { useConnectionStore } from '../stores/connection';
-import { VOTE_CATEGORIES } from '@gala/shared/types';
-import type { VoteCategory } from '@gala/shared/types';
+import VotingDock from '../components/VotingDock.vue';
+import ProgramCard from '../components/ProgramCard.vue';
 
-const router = useRouter();
+const votingStore = useVotingStore();
 const connectionStore = useConnectionStore();
 
-// Category display info
-const categoryInfo: Record<VoteCategory, { name: string; icon: string; color: string }> = {
-  best_employee: { name: '最佳员工', icon: 'star-o', color: '#c41230' },
-  best_team: { name: '最佳团队', icon: 'friends-o', color: '#d4a84b' },
-  best_newcomer: { name: '最佳新人', icon: 'fire-o', color: '#52c41a' },
-  best_innovation: { name: '最佳创新', icon: 'bulb-o', color: '#1890ff' },
-  best_service: { name: '最佳服务', icon: 'service-o', color: '#722ed1' },
-  best_collaboration: { name: '最佳协作', icon: 'cluster-o', color: '#fa8c16' },
-  best_leadership: { name: '最佳领导力', icon: 'medal-o', color: '#eb2f96' },
-};
+// 节目列表（从后端获取，这里先用 mock 数据）
+const programs = ref([
+  { id: 'p1', name: '龙腾四海', team: '市场部', coverImage: '' },
+  { id: 'p2', name: '金马奔腾', team: '技术部', coverImage: '' },
+  { id: 'p3', name: '春风得意', team: '人力资源部', coverImage: '' },
+  { id: 'p4', name: '鸿运当头', team: '财务部', coverImage: '' },
+  { id: 'p5', name: '马到成功', team: '运营部', coverImage: '' },
+  { id: 'p6', name: '一马当先', team: '产品部', coverImage: '' },
+  { id: 'p7', name: '万马奔腾', team: '设计部', coverImage: '' },
+  { id: 'p8', name: '龙马精神', team: '销售部', coverImage: '' },
+]);
 
-const categories = computed(() => {
-  return VOTE_CATEGORIES.map((category) => ({
-    id: category,
-    ...categoryInfo[category],
-    voted: connectionStore.votedCategories.includes(category),
-  }));
+const isLoading = ref(false);
+
+onMounted(() => {
+  if (!connectionStore.isConnected) {
+    connectionStore.connect();
+  }
 });
-
-const votedCount = computed(() => connectionStore.votedCategories.length);
-const totalCategories = VOTE_CATEGORIES.length;
-
-function goToCategory(category: VoteCategory) {
-  router.push(`/vote/${category}`);
-}
-
-function goToResults() {
-  router.push('/result');
-}
 </script>
 
 <template>
-  <div class="vote-view safe-area-top safe-area-bottom">
+  <div class="vote-view">
     <!-- Header -->
-    <div class="header">
-      <h1 class="title">投票评选</h1>
-      <div class="progress-info">
-        <span class="progress-text">已投 {{ votedCount }}/{{ totalCategories }}</span>
-        <van-progress
-          :percentage="(votedCount / totalCategories) * 100"
-          :show-pivot="false"
-          color="#c41230"
-          track-color="#f5f5f5"
-          stroke-width="6"
-        />
+    <header class="page-header">
+      <h1 class="page-title">节目投票</h1>
+      <div class="progress-ring">
+        <svg viewBox="0 0 36 36" class="circular-progress">
+          <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+          <path class="circle-progress" :stroke-dasharray="`${(votingStore.usedTickets.length / 7) * 100}, 100`"
+            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+        </svg>
+        <span class="progress-text">{{ votingStore.usedTickets.length }}/7</span>
       </div>
-    </div>
+    </header>
 
-    <!-- Category list -->
-    <div class="category-list">
-      <div
-        v-for="category in categories"
-        :key="category.id"
-        class="category-card"
-        :class="{ voted: category.voted }"
-        @click="goToCategory(category.id)"
-      >
-        <div class="card-icon" :style="{ backgroundColor: category.color + '15' }">
-          <van-icon :name="category.icon" :color="category.color" size="28" />
-        </div>
-        <div class="card-content">
-          <h3 class="card-title">{{ category.name }}</h3>
-          <p class="card-status">
-            <template v-if="category.voted">
-              <van-icon name="success" color="#52c41a" />
-              <span class="voted-text">已投票</span>
-            </template>
-            <template v-else>
-              <span class="pending-text">待投票</span>
-            </template>
-          </p>
-        </div>
-        <van-icon name="arrow" class="card-arrow" color="#999" />
-      </div>
-    </div>
+    <!-- Program List -->
+    <main class="program-list">
+      <ProgramCard
+        v-for="program in programs"
+        :key="program.id"
+        :program-id="program.id"
+        :program-name="program.name"
+        :team-name="program.team"
+        :cover-image="program.coverImage"
+      />
+    </main>
 
-    <!-- Bottom action -->
-    <div class="bottom-action">
-      <van-button
-        type="primary"
-        block
-        round
-        :disabled="votedCount === 0"
-        @click="goToResults"
-      >
-        查看投票结果
-      </van-button>
-    </div>
+    <!-- Voting Dock -->
+    <VotingDock />
   </div>
 </template>
 
 <style lang="scss" scoped>
-@import '../assets/styles/variables.scss';
+@use '../assets/styles/variables.scss' as *;
 
 .vote-view {
   min-height: 100vh;
   background: $color-bg-primary;
-  padding-bottom: 80px;
+  padding-bottom: 120px;
 }
 
-.header {
-  background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
-  color: $color-text-inverse;
+.page-header {
+  background: $color-surface-glass;
+  backdrop-filter: $backdrop-blur;
+  -webkit-backdrop-filter: $backdrop-blur;
   padding: $spacing-lg;
   padding-top: calc(env(safe-area-inset-top) + #{$spacing-lg});
-
-  .title {
-    font-size: $font-size-2xl;
-    font-weight: bold;
-    margin-bottom: $spacing-md;
-  }
-
-  .progress-info {
-    .progress-text {
-      display: block;
-      font-size: $font-size-sm;
-      margin-bottom: $spacing-xs;
-      opacity: 0.9;
-    }
-
-    :deep(.van-progress) {
-      background: rgba(255, 255, 255, 0.3);
-
-      .van-progress__portion {
-        background: $color-gold;
-      }
-    }
-  }
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: $z-index-sticky;
 }
 
-.category-list {
+.page-title {
+  font-size: $font-size-2xl;
+  font-weight: bold;
+  color: $color-text-inverse;
+}
+
+.progress-ring {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+
+.circular-progress {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.circle-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 3;
+}
+
+.circle-progress {
+  fill: none;
+  stroke: $color-gold;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s ease;
+}
+
+.progress-ring .progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: $font-size-xs;
+  font-weight: bold;
+  color: $color-text-inverse;
+}
+
+.program-list {
   padding: $spacing-md;
   display: flex;
   flex-direction: column;
-  gap: $spacing-sm;
-}
-
-.category-card {
-  display: flex;
-  align-items: center;
-  background: $color-bg-card;
-  border-radius: $radius-lg;
-  padding: $spacing-md;
-  box-shadow: $shadow-sm;
-  transition: all $transition-normal;
-
-  &:active {
-    transform: scale(0.98);
-    box-shadow: $shadow-md;
-  }
-
-  &.voted {
-    background: linear-gradient(135deg, #f6ffed 0%, #ffffff 100%);
-    border: 1px solid #b7eb8f;
-  }
-
-  .card-icon {
-    width: 52px;
-    height: 52px;
-    border-radius: $radius-md;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-right: $spacing-md;
-  }
-
-  .card-content {
-    flex: 1;
-
-    .card-title {
-      font-size: $font-size-lg;
-      font-weight: 500;
-      color: $color-text-primary;
-      margin-bottom: $spacing-xs;
-    }
-
-    .card-status {
-      display: flex;
-      align-items: center;
-      gap: $spacing-xs;
-      font-size: $font-size-sm;
-
-      .voted-text {
-        color: $color-success;
-      }
-
-      .pending-text {
-        color: $color-text-muted;
-      }
-    }
-  }
-
-  .card-arrow {
-    margin-left: $spacing-sm;
-  }
-}
-
-.bottom-action {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: $spacing-md;
-  padding-bottom: calc(env(safe-area-inset-bottom) + #{$spacing-md});
-  background: $color-bg-card;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
-
-  :deep(.van-button--primary) {
-    background: linear-gradient(135deg, $color-primary-light 0%, $color-primary 100%);
-    border: none;
-  }
-
-  :deep(.van-button--disabled) {
-    opacity: 0.5;
-  }
+  gap: $spacing-lg;
 }
 </style>

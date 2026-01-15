@@ -67,6 +67,12 @@ export const useConnectionStore = defineStore('connection', () => {
       isConnecting.value = false;
       reconnectAttempts.value = 0;
 
+      // Auto-generate userId if not set
+      if (!userId.value) {
+        userId.value = `user_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+        userName.value = '访客';
+      }
+
       // Join with user info
       joinRoom();
 

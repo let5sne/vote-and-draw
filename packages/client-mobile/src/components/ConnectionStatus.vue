@@ -38,7 +38,7 @@ const statusText = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-@import '../assets/styles/variables.scss';
+@use '../assets/styles/variables.scss' as *;
 
 .connection-status {
   display: flex;

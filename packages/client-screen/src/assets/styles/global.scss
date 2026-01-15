@@ -1,4 +1,4 @@
-@import './variables.scss';
+@use './variables.scss' as *;
 
 * {
   margin: 0;
@@ -23,6 +23,35 @@ html, body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+// Liquid Gold shimmer effect
+.liquid-gold {
+  font-family: 'Noto Serif SC', 'Ma Shan Zheng', serif;
+  background: linear-gradient(
+    90deg,
+    $color-gold-dark 0%,
+    $color-gold 25%,
+    $color-gold-light 50%,
+    $color-gold 75%,
+    $color-gold-dark 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 3s ease-in-out infinite;
+  text-shadow: none;
+  filter: drop-shadow(0 0 20px rgba($color-gold, 0.4));
+}
+
+@keyframes shimmer {
+  0%, 100% {
+    background-position: 200% center;
+  }
+  50% {
+    background-position: 0% center;
+  }
 }
 
 // Red glow text
