@@ -3,7 +3,9 @@ import { computed, ref } from 'vue';
 import { useVotingStore, TICKET_INFO } from '../stores/voting';
 import { useConnectionStore } from '../stores/connection';
 import Postmark from './Postmark.vue';
+import stampImage from '../assets/images/stamp-horse-2026.png';
 import type { TicketType } from '@gala/shared/constants';
+import type { VoteStamp } from '@gala/shared/types';
 
 interface Props {
   programId: string;
@@ -11,10 +13,14 @@ interface Props {
   teamName?: string;
   coverImage?: string;
   index?: number; // For stagger animation
+  status?: 'pending' | 'voting' | 'completed';
+  isCurrent?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   index: 0,
+  status: 'pending',
+  isCurrent: false,
 });
 
 const votingStore = useVotingStore();
@@ -33,9 +39,23 @@ const stampInfo = computed(() => {
   return TICKET_INFO[stampedWith.value];
 });
 
-// Can this card receive a stamp
+// Can this card receive a stamp (requires voting permission check)
+const canVote = computed(() => {
+  const check = votingStore.canVoteForProgram(props.programId);
+  return check.allowed;
+});
+
 const canReceiveStamp = computed(() => {
-  return votingStore.isStampSelected && !hasStamp.value;
+  return votingStore.isStampSelected && !hasStamp.value && canVote.value;
+});
+
+// Get voting status message
+const votingStatusLabel = computed(() => {
+  switch (props.status) {
+    case 'voting': return '投票中';
+    case 'completed': return '已结束';
+    default: return '待投票';
+  }
 });
 
 // Stagger delay for entrance animation
@@ -84,10 +104,16 @@ function delay(ms: number): Promise<void> {
       'has-stamp': hasStamp,
       'can-stamp': canReceiveStamp,
       'is-stamping': isStamping,
+      'is-current': isCurrent,
+      'is-disabled': !canVote && !hasStamp,
     }"
     :style="{ '--entrance-delay': entranceDelay }"
     @click="handleCardClick"
   >
+    <!-- Status Badge -->
+    <div v-if="status !== 'pending'" class="status-badge" :class="status">
+      {{ votingStatusLabel }}
+    </div>
     <!-- Paper Texture Background -->
     <div class="paper-texture">
       <!-- Left: Cover Image (Picture Side) -->
@@ -128,6 +154,10 @@ function delay(ms: number): Promise<void> {
 
         <!-- Stamp Area -->
         <div class="stamp-zone">
+          <!-- Real stamp image (always visible) -->
+          <img :src="stampImage" alt="邮票" class="stamp-image" />
+          
+          <!-- Postmark overlay on bottom-left of stamp -->
           <Postmark
             v-if="hasStamp && stampInfo"
             :award-name="stampInfo.name"
@@ -136,10 +166,6 @@ function delay(ms: number): Promise<void> {
             color="red"
             class="applied-stamp"
           />
-          <div v-else class="stamp-placeholder">
-            <span class="stamp-label">贴票处</span>
-            <span class="placeholder-label">PLACE STAMP HERE</span>
-          </div>
         </div>
       </div>
     </div>
@@ -177,7 +203,7 @@ $ink-charcoal: #333;
   border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.3s ease;
 
   // Entrance animation
   animation: postcard-enter 0.5s ease-out backwards;
@@ -197,6 +223,43 @@ $ink-charcoal: #333;
       background-color: color.adjust($paper-cream, $lightness: -2%);
     }
   }
+
+  &.is-current {
+    box-shadow: 0 4px 25px rgba($color-gold, 0.4), 0 0 0 3px $color-gold;
+  }
+
+  &.is-disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+// Status Badge
+.status-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  z-index: 5;
+
+  &.voting {
+    background: $color-gold;
+    color: #000;
+    animation: pulse-badge 1.5s ease-in-out infinite;
+  }
+
+  &.completed {
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
+  }
+}
+
+@keyframes pulse-badge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
 }
 
 .paper-texture {
@@ -334,13 +397,24 @@ $ink-charcoal: #333;
   width: 70px;
   height: 70px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.stamp-image {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 .applied-stamp {
+  position: absolute;
+  bottom: -5px;
+  left: -10px;
   mix-blend-mode: multiply;
-  transform: rotate(5deg);
+  transform: rotate(-8deg);
+  z-index: 2;
 }
 
 .stamp-placeholder {

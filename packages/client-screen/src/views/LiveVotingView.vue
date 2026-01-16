@@ -1,214 +1,191 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useSocketClient, type VoteEvent } from '../composables/useSocketClient';
-import { VoteParticleSystem, type ProgramTarget } from '../pixi/VoteParticleSystem';
+import { useDisplayStore } from '../stores/display';
+import PostcardGrid from '../components/PostcardGrid.vue';
+import type { VotingProgram, AdminState } from '@gala/shared/types';
+import { SOCKET_EVENTS } from '@gala/shared/constants';
 
 const router = useRouter();
-const { isConnected, onlineUsers, onVoteUpdate } = useSocketClient();
+const displayStore = useDisplayStore();
 
-// Pixi canvas ref
-const canvasRef = ref<HTMLCanvasElement | null>(null);
-let particleSystem: VoteParticleSystem | null = null;
+// 节目列表
+const programs = ref<VotingProgram[]>([]);
+const votingOpen = ref(false);
+const totalVotes = ref(0);
 
-// Programs data (would come from API in production)
-const programs = ref([
-  { id: 'p1', name: '龙腾四海', team: '市场部', votes: 0 },
-  { id: 'p2', name: '金马奔腾', team: '技术部', votes: 0 },
-  { id: 'p3', name: '春风得意', team: '人力资源部', votes: 0 },
-  { id: 'p4', name: '鸿运当头', team: '财务部', votes: 0 },
-  { id: 'p5', name: '马到成功', team: '运营部', votes: 0 },
-  { id: 'p6', name: '一马当先', team: '产品部', votes: 0 },
-  { id: 'p7', name: '万马奔腾', team: '设计部', votes: 0 },
-  { id: 'p8', name: '龙马精神', team: '销售部', votes: 0 },
-]);
+// Grid ref for stamp animation targeting
+const gridRef = ref<InstanceType<typeof PostcardGrid> | null>(null);
 
-// Program card refs for position tracking
-const programRefs = ref<Map<string, HTMLElement>>(new Map());
-
-// Unsubscribe function
-let unsubscribeVote: (() => void) | null = null;
+// 格式化投票总数
+const formattedVotes = computed(() => {
+  return totalVotes.value.toLocaleString();
+});
 
 function goBack() {
   router.push('/');
 }
 
-function setProgramRef(id: string, el: HTMLElement | null) {
-  if (el) {
-    programRefs.value.set(id, el);
-  }
+// 处理状态同步
+function handleStateSync(state: AdminState) {
+  programs.value = state.voting.programs;
+  votingOpen.value = state.voting.subPhase === 'OPEN';
+  totalVotes.value = state.voting.totalVotes;
 }
 
-function updateTargetPositions() {
-  if (!particleSystem) return;
-
-  programRefs.value.forEach((el, id) => {
-    const rect = el.getBoundingClientRect();
-    const target: ProgramTarget = {
-      id,
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-      name: programs.value.find(p => p.id === id)?.name || '',
-    };
-    particleSystem!.registerTarget(target);
-  });
-}
-
-function handleVoteUpdate(event: VoteEvent) {
-  // Update vote count
-  const program = programs.value.find(p => p.id === event.candidateId);
+// 监听投票更新事件
+function handleVoteUpdate(data: { candidateId: string; totalVotes: number; stamp?: any }) {
+  const program = programs.value.find(p => p.id === data.candidateId);
   if (program) {
-    program.votes = event.totalVotes;
-  }
-
-  // Spawn particle effect
-  if (particleSystem) {
-    particleSystem.spawnVoteParticle(event.candidateId);
-  }
-}
-
-// Demo: simulate votes for testing
-function simulateVote() {
-  const randomProgram = programs.value[Math.floor(Math.random() * programs.value.length)];
-  randomProgram.votes++;
-
-  if (particleSystem) {
-    particleSystem.spawnVoteParticle(randomProgram.id);
+    program.votes = data.totalVotes;
+    // 如果有印章信息，添加到列表触发动画
+    if (data.stamp) {
+      if (!program.stamps) program.stamps = [];
+      program.stamps.push(data.stamp);
+    }
+    // 更新总票数
+    totalVotes.value = programs.value.reduce((sum, p) => sum + p.votes, 0);
   }
 }
 
-onMounted(async () => {
-  await nextTick();
-
-  // Initialize particle system
-  if (canvasRef.value) {
-    particleSystem = new VoteParticleSystem();
-    await particleSystem.init(canvasRef.value);
-
-    // Register initial targets after DOM is ready
-    setTimeout(() => {
-      updateTargetPositions();
-    }, 100);
+onMounted(() => {
+  const socket = displayStore.getSocket();
+  if (socket) {
+    socket.on(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, handleStateSync);
+    socket.on(SOCKET_EVENTS.VOTE_UPDATED as any, handleVoteUpdate);
+    // 请求初始状态
+    socket.emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any);
   }
-
-  // Subscribe to vote updates
-  unsubscribeVote = onVoteUpdate(handleVoteUpdate);
-
-  // Handle window resize
-  window.addEventListener('resize', updateTargetPositions);
 });
 
 onUnmounted(() => {
-  if (particleSystem) {
-    particleSystem.destroy();
-    particleSystem = null;
+  const socket = displayStore.getSocket();
+  if (socket) {
+    socket.off(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, handleStateSync);
+    socket.off(SOCKET_EVENTS.VOTE_UPDATED as any, handleVoteUpdate);
   }
-
-  if (unsubscribeVote) {
-    unsubscribeVote();
-  }
-
-  window.removeEventListener('resize', updateTargetPositions);
 });
 </script>
 
 <template>
   <div class="live-voting-view">
-    <!-- Pixi Canvas (full screen, behind content) -->
-    <canvas ref="canvasRef" class="particle-canvas"></canvas>
-
-    <!-- Header -->
+    <!-- 头部信息栏 -->
     <header class="header">
       <button class="back-btn" @click="goBack">← 返回</button>
-      <h1 class="title gold-text">实时投票</h1>
-      <div class="status">
-        <span class="online-count">{{ onlineUsers }} 人在线</span>
-        <span class="connection-dot" :class="{ connected: isConnected }"></span>
+      <h1 class="title">实时投票</h1>
+      <div class="header-right">
+        <div class="vote-counter">
+          <span class="counter-label">总票数</span>
+          <span class="counter-value">{{ formattedVotes }}</span>
+        </div>
+        <div class="status">
+          <span class="status-badge" :class="{ open: votingOpen }">
+            {{ votingOpen ? '投票进行中' : '投票未开始' }}
+          </span>
+          <span class="online-count">{{ displayStore.onlineUsers }} 人在线</span>
+          <span class="connection-dot" :class="{ connected: displayStore.isConnected }"></span>
+        </div>
       </div>
     </header>
 
-    <!-- Programs Grid -->
-    <main class="programs-grid">
-      <div
-        v-for="program in programs"
-        :key="program.id"
-        :ref="(el) => setProgramRef(program.id, el as HTMLElement)"
-        class="program-card"
-        :class="{ 'has-votes': program.votes > 0 }"
-      >
-        <div class="card-glow"></div>
-        <div class="card-content">
-          <h2 class="program-name">{{ program.name }}</h2>
-          <p class="team-name">{{ program.team }}</p>
-          <div class="vote-indicator">
-            <div class="heat-bar">
-              <div
-                class="heat-fill"
-                :style="{ width: Math.min(100, program.votes * 5) + '%' }"
-              ></div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <!-- 明信片网格 -->
+    <main class="grid-container">
+      <PostcardGrid
+        ref="gridRef"
+        :programs="programs"
+        :columns="4"
+        :rows="2"
+      />
     </main>
-
-    <!-- Demo Controls (remove in production) -->
-    <div class="demo-controls">
-      <button class="demo-btn" @click="simulateVote">
-        模拟投票 (测试)
-      </button>
-    </div>
   </div>
 </template>
 
+
 <style lang="scss" scoped>
-@use '../assets/styles/variables.scss' as *;
+// Philatelic postcard theme colors
+$color-paper: #FDFBF7;
+$color-ink: #2c2c2c;
+$color-red: #c41e3a;
+$color-gold: #d4af37;
+$color-text-muted: #666;
 
 .live-voting-view {
   width: 100%;
   height: 100%;
-  background: $color-bg-gradient;
   display: flex;
   flex-direction: column;
   position: relative;
   overflow: hidden;
-}
-
-.particle-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 10;
+  background: $color-paper;
+  color: $color-ink;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 30px 50px;
+  padding: 20px 40px;
   position: relative;
-  z-index: 20;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.9);
+  border-bottom: 1px solid #ddd;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  flex-wrap: wrap;
+  gap: 12px;
 
   .back-btn {
-    background: none;
-    border: 1px solid $color-gold;
-    color: $color-gold;
-    padding: 10px 20px;
-    border-radius: 8px;
+    background: white;
+    border: 1px solid $color-ink;
+    color: $color-ink;
+    padding: 8px 16px;
+    border-radius: 4px;
     cursor: pointer;
-    font-size: 16px;
-    transition: all $transition-fast;
+    font-size: 14px;
+    transition: all 0.2s;
 
     &:hover {
-      background: rgba($color-gold, 0.1);
+      background: $color-ink;
+      color: white;
     }
   }
 
   .title {
-    font-size: 48px;
+    font-size: 32px;
+    font-family: 'SimSun', 'Songti SC', serif;
     font-weight: bold;
+    color: $color-red;
+    letter-spacing: 8px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .vote-counter {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    background: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+
+    .counter-label {
+      font-size: 12px;
+      color: $color-text-muted;
+      margin-bottom: 2px;
+    }
+
+    .counter-value {
+      font-size: 28px;
+      font-weight: bold;
+      color: $color-red;
+      line-height: 1;
+      font-family: 'Courier New', monospace;
+    }
   }
 
   .status {
@@ -216,128 +193,92 @@ onUnmounted(() => {
     align-items: center;
     gap: 12px;
 
-    .online-count {
+    .status-badge {
+      padding: 6px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      background: #f5f5f5;
       color: $color-text-muted;
-      font-size: 18px;
+      border: 1px solid #ddd;
+
+      &.open {
+        background: rgba(34, 197, 94, 0.1);
+        color: #16a34a;
+        border-color: rgba(34, 197, 94, 0.3);
+      }
+    }
+
+    .online-count {
+      font-size: 14px;
+      color: $color-text-muted;
     }
 
     .connection-dot {
-      width: 12px;
-      height: 12px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #666;
-      transition: background 0.3s;
+      background: #ccc;
 
       &.connected {
-        background: #4ade80;
-        box-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+        background: #22c55e;
+      }
+    }
+  }
+
+  // Responsive adjustments
+  @media (max-width: 900px) {
+    padding: 16px 20px;
+    
+    .title {
+      font-size: 24px;
+      letter-spacing: 4px;
+    }
+    
+    .vote-counter .counter-value {
+      font-size: 22px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    padding: 12px 16px;
+    justify-content: center;
+    
+    .title {
+      font-size: 20px;
+      letter-spacing: 2px;
+      width: 100%;
+      text-align: center;
+      order: -1;
+    }
+    
+    .back-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    
+    .header-right {
+      gap: 12px;
+    }
+    
+    .vote-counter {
+      padding: 6px 12px;
+      
+      .counter-value {
+        font-size: 18px;
+      }
+    }
+    
+    .status {
+      .online-count {
+        display: none;
       }
     }
   }
 }
 
-.programs-grid {
+.grid-container {
   flex: 1;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 30px;
-  padding: 40px 50px;
-  position: relative;
-  z-index: 5;
-}
-
-.program-card {
-  position: relative;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba($color-gold, 0.2);
-  border-radius: 16px;
-  padding: 30px;
-  transition: all 0.3s ease;
-
-  &:hover {
-    border-color: rgba($color-gold, 0.4);
-    transform: translateY(-4px);
-  }
-
-  &.has-votes {
-    border-color: rgba($color-gold, 0.5);
-
-    .card-glow {
-      opacity: 0.3;
-    }
-  }
-
-  .card-glow {
-    position: absolute;
-    inset: -20px;
-    background: radial-gradient(
-      circle at center,
-      rgba($color-gold, 0.3) 0%,
-      transparent 70%
-    );
-    opacity: 0;
-    transition: opacity 0.5s ease;
-    pointer-events: none;
-    z-index: -1;
-  }
-
-  .card-content {
-    position: relative;
-    z-index: 1;
-  }
-
-  .program-name {
-    font-size: 28px;
-    font-weight: bold;
-    color: $color-text-light;
-    margin-bottom: 8px;
-    font-family: 'Noto Serif SC', serif;
-  }
-
-  .team-name {
-    font-size: 16px;
-    color: $color-text-muted;
-    margin-bottom: 20px;
-  }
-
-  .vote-indicator {
-    .heat-bar {
-      height: 8px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 4px;
-      overflow: hidden;
-
-      .heat-fill {
-        height: 100%;
-        background: linear-gradient(90deg, $color-gold-dark, $color-gold);
-        border-radius: 4px;
-        transition: width 0.5s ease;
-        box-shadow: 0 0 10px rgba($color-gold, 0.5);
-      }
-    }
-  }
-}
-
-.demo-controls {
-  position: fixed;
-  bottom: 30px;
-  right: 30px;
-  z-index: 100;
-
-  .demo-btn {
-    padding: 12px 24px;
-    font-size: 16px;
-    color: $color-text-light;
-    background: rgba($color-primary, 0.8);
-    border: 1px solid $color-primary-light;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s;
-
-    &:hover {
-      background: $color-primary;
-      transform: scale(1.05);
-    }
-  }
+  overflow: hidden;
 }
 </style>

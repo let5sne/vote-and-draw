@@ -7,6 +7,7 @@ import type {
   ConnectionAckPayload,
   VoteCategory,
   SyncStatePayload,
+  AdminState,
 } from '@gala/shared/types';
 import { SOCKET_EVENTS } from '@gala/shared/constants';
 import { CONFIG } from '@gala/shared/constants';
@@ -24,6 +25,7 @@ export const useConnectionStore = defineStore('connection', () => {
   const reconnectAttempts = ref(0);
   const userId = ref<string | null>(null);
   const userName = ref<string | null>(null);
+  const department = ref<string | null>(null);
   const votedCategories = ref<VoteCategory[]>([]);
 
   // Computed
@@ -116,6 +118,29 @@ export const useConnectionStore = defineStore('connection', () => {
         votedCategories.value = data.userVotedCategories;
       }
     });
+    // Admin state sync - update voting state
+    socketInstance.on(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, (state: AdminState) => {
+      console.log('[Socket] Admin state sync received');
+      // Dynamically import voting store to avoid circular dependency
+      import('./voting').then(({ useVotingStore }) => {
+        const votingStore = useVotingStore();
+        votingStore.syncVotingState({
+          votingOpen: state.voting.subPhase === 'OPEN',
+          votingPaused: state.voting.subPhase === 'PAUSED',
+          programs: state.voting.programs,
+          currentProgramId: state.voting.currentProgramId,
+          allowLateCatch: state.voting.allowLateCatch,
+        });
+      });
+    });
+
+    // Remote vote update (from other users)
+    socketInstance.on(SOCKET_EVENTS.VOTE_UPDATED as any, (data: any) => {
+      import('./voting').then(({ useVotingStore }) => {
+        const votingStore = useVotingStore();
+        votingStore.handleVoteUpdate(data);
+      });
+    });
 
     socket.value = socketInstance as GalaSocket;
   }
@@ -131,6 +156,7 @@ export const useConnectionStore = defineStore('connection', () => {
       {
         userId: userId.value,
         userName: userName.value || 'Guest',
+        department: department.value || '未知部门',
         role: 'user',
       },
       (response: any) => {
@@ -193,9 +219,10 @@ export const useConnectionStore = defineStore('connection', () => {
   /**
    * Set user info
    */
-  function setUser(id: string, name: string) {
+  function setUser(id: string, name: string, dept: string) {
     userId.value = id;
     userName.value = name;
+    department.value = dept;
 
     // Rejoin if already connected
     if (socket.value?.connected) {
@@ -237,6 +264,7 @@ export const useConnectionStore = defineStore('connection', () => {
     reconnectAttempts,
     userId,
     userName,
+    department,
     votedCategories,
 
     // Computed

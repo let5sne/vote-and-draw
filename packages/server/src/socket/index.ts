@@ -115,6 +115,19 @@ function handleConnection(socket: GalaSocket): void {
     handleAdminStateSync(socket);
   });
 
+  // Program voting control events
+  socket.on('admin:start_program' as any, (data: { programId: string }, callback: AckCallback<void>) => {
+    handleStartProgram(socket, data, callback);
+  });
+
+  socket.on('admin:next_program' as any, (data: any, callback: AckCallback<void>) => {
+    handleNextProgram(socket, callback);
+  });
+
+  socket.on('admin:toggle_late_catch' as any, (data: { enabled: boolean }, callback: AckCallback<void>) => {
+    handleToggleLateCatch(socket, data, callback);
+  });
+
   // Disconnect handler
   socket.on('disconnect', (reason) => {
     handleDisconnect(socket, reason);
@@ -135,11 +148,12 @@ async function handleJoin(
   callback: AckCallback<ConnectionAckPayload>
 ): Promise<void> {
   try {
-    const { userId, userName, role } = data;
+    const { userId, userName, role, department } = data;
 
     // Store user data in socket
     socket.data.userId = userId;
     socket.data.userName = userName;
+    socket.data.department = department || '未知部门';
     socket.data.role = role;
     socket.data.connectedAt = new Date();
     socket.data.sessionId = socket.id;
@@ -235,12 +249,21 @@ async function handleVoteSubmit(
         return;
       }
 
-      // Broadcast vote update to all clients
+      // Add a vote stamp for the big screen display
+      const stampResult = await adminService.addVoteStamp(
+        data.candidateId,
+        socket.data.userName || '匿名用户',
+        socket.data.department || '未知部门',
+        category
+      );
+
+      // Broadcast vote update to all clients with stamp info
       io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
         candidateId: data.candidateId,
         category: category,
         totalVotes: result.new_count!,
         delta: 1,
+        stamp: stampResult.stamp, // Pass the stamp info for animation
       });
 
       callback({
@@ -267,12 +290,21 @@ async function handleVoteSubmit(
         return;
       }
 
-      // Broadcast vote update to all clients
+      // Add a vote stamp for the big screen display (legacy category system)
+      const stampResult = await adminService.addVoteStamp(
+        data.candidateId,
+        socket.data.userName || '匿名用户',
+        socket.data.department || '未知部门',
+        data.category as string
+      );
+
+      // Broadcast vote update to all clients with stamp info
       io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
         candidateId: data.candidateId,
         category: data.category,
         totalVotes: result.new_count!,
         delta: 1,
+        stamp: stampResult.stamp, // Include stamp for big screen
       });
 
       callback({
@@ -476,3 +508,76 @@ async function handleEmergencyReset(
 function handleAdminStateSync(socket: GalaSocket): void {
   socket.emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
 }
+
+// ============================================================================
+// Program Voting Control Handlers
+// ============================================================================
+
+/**
+ * Handle start program voting
+ */
+async function handleStartProgram(
+  socket: GalaSocket,
+  data: { programId: string },
+  callback: AckCallback<void>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.startProgramVoting(data.programId);
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+
+/**
+ * Handle next program
+ */
+async function handleNextProgram(
+  socket: GalaSocket,
+  callback: AckCallback<void>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.nextProgram();
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+
+/**
+ * Handle toggle late catch voting
+ */
+async function handleToggleLateCatch(
+  socket: GalaSocket,
+  data: { enabled: boolean },
+  callback: AckCallback<void>
+): Promise<void> {
+  if (socket.data.role !== 'admin') {
+    callback({ success: false, error: 'UNAUTHORIZED', message: 'Admin access required' });
+    return;
+  }
+
+  const result = await adminService.toggleLateCatch(data.enabled);
+  if (result.success) {
+    // Broadcast state change to all clients
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
+    callback({ success: true });
+  } else {
+    callback({ success: false, message: result.message });
+  }
+}
+

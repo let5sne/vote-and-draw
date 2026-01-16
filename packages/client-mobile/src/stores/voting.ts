@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { useConnectionStore } from './connection';
 import { TICKET_TYPES, type TicketType } from '@gala/shared/constants';
 import { showToast } from 'vant';
+import type { VoteStamp } from '@gala/shared/types';
 
 // Ticket display info
 export const TICKET_INFO: Record<TicketType, { name: string; icon: string }> = {
@@ -21,6 +22,15 @@ interface PendingVote {
   timestamp: number;
 }
 
+interface VotingProgram {
+  id: string;
+  name: string;
+  teamName: string;
+  order: number;
+  status: 'pending' | 'voting' | 'completed';
+  votes: number;
+}
+
 export const useVotingStore = defineStore('voting', () => {
   const connectionStore = useConnectionStore();
 
@@ -34,6 +44,13 @@ export const useVotingStore = defineStore('voting', () => {
     popularity: null,
     potential: null,
   });
+
+  // Server-synced voting state
+  const votingOpen = ref(false);
+  const votingPaused = ref(false);
+  const programs = ref<VotingProgram[]>([]);
+  const currentProgramId = ref<string | null>(null);
+  const allowLateCatch = ref(true);
 
   // Currently selected stamp in dock
   const selectedStamp = ref<TicketType | null>(null);
@@ -211,6 +228,63 @@ export const useVotingStore = defineStore('voting', () => {
     tickets.value = { ...serverTickets };
   }
 
+  // Sync voting state from AdminState
+  function syncVotingState(state: {
+    votingOpen?: boolean;
+    votingPaused?: boolean;
+    programs?: VotingProgram[];
+    currentProgramId?: string | null;
+    allowLateCatch?: boolean;
+  }) {
+    if (state.votingOpen !== undefined) votingOpen.value = state.votingOpen;
+    if (state.votingPaused !== undefined) votingPaused.value = state.votingPaused;
+    if (state.programs !== undefined) programs.value = state.programs;
+    if (state.currentProgramId !== undefined) currentProgramId.value = state.currentProgramId;
+    if (state.allowLateCatch !== undefined) allowLateCatch.value = state.allowLateCatch;
+  }
+
+  // Check if voting is allowed for a specific program
+  // In unified voting mode, all programs can be voted when voting is open
+  function canVoteForProgram(programId: string): { allowed: boolean; reason?: string } {
+    // Check if voting is open
+    if (!votingOpen.value) {
+      return { allowed: false, reason: '投票尚未开始' };
+    }
+    if (votingPaused.value) {
+      return { allowed: false, reason: '投票已暂停' };
+    }
+
+    // In unified voting mode, all programs are votable when voting is open
+    return { allowed: true };
+  }
+
+  // Handle real-time vote updates
+  function handleVoteUpdate(data: { candidateId: string; newCount: number; totalVotes: number }) {
+    const program = programs.value.find(p => p.id === data.candidateId);
+    if (program) {
+      program.votes = data.newCount;
+    }
+    // Update global total votes if provided
+    if (data.totalVotes !== undefined) {
+      // We don't have a totalVotes ref in the store yet, but we could add it or just ignore
+    }
+  }
+
+  // Get current voting program
+  const currentProgram = computed(() => {
+    if (!currentProgramId.value) return null;
+    return programs.value.find(p => p.id === currentProgramId.value) || null;
+  });
+
+  // Get votable programs (voting or completed with late catch)
+  const votablePrograms = computed(() => {
+    return programs.value.filter(p => {
+      if (p.status === 'voting') return true;
+      if (p.status === 'completed' && allowLateCatch.value) return true;
+      return false;
+    });
+  });
+
   return {
     tickets,
     selectedStamp,
@@ -225,5 +299,17 @@ export const useVotingStore = defineStore('voting', () => {
     castVote,
     revokeVote,
     syncFromServer,
+    // New exports
+    votingOpen,
+    votingPaused,
+    programs,
+    currentProgramId,
+    allowLateCatch,
+    currentProgram,
+    votablePrograms,
+    syncVotingState,
+    canVoteForProgram,
+    handleVoteUpdate,
   };
 });
+

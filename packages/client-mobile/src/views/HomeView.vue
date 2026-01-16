@@ -8,6 +8,7 @@ const router = useRouter();
 const connectionStore = useConnectionStore();
 
 const userName = ref('');
+const userDept = ref('技术部');
 const isLoading = ref(false);
 
 async function handleEnter() {
@@ -21,7 +22,7 @@ async function handleEnter() {
   // Generate a simple user ID (in production, this would come from auth)
   const odrawId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-  connectionStore.setUser(odrawId, userName.value.trim());
+  connectionStore.setUser(odrawId, userName.value.trim(), userDept.value);
 
   // Wait for connection
   await new Promise((resolve) => setTimeout(resolve, 500));
@@ -55,6 +56,17 @@ async function handleEnter() {
           <van-field
             v-model="userName"
             placeholder="请输入您的姓名"
+            :border="false"
+            clearable
+            maxlength="20"
+            @keyup.enter="handleEnter"
+          />
+        </div>
+ 
+        <div class="input-wrapper guochao-border">
+          <van-field
+            v-model="userDept"
+            placeholder="请输入您的部门"
             :border="false"
             clearable
             maxlength="20"

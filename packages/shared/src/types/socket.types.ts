@@ -82,6 +82,7 @@ export interface DrawFilters {
 export interface JoinPayload {
   userId: string;
   userName: string;
+  department?: string;
   role: UserRole;
   sessionToken?: string;
 }
@@ -189,6 +190,7 @@ export interface InterServerEvents {
 export interface SocketData {
   userId: string;
   userName: string;
+  department: string;
   role: UserRole;
   connectedAt: Date;
   sessionId: string;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useVotingStore } from '../stores/voting';
 import { useConnectionStore } from '../stores/connection';
 import VotingDock from '../components/VotingDock.vue';
@@ -8,19 +8,29 @@ import ProgramCard from '../components/ProgramCard.vue';
 const votingStore = useVotingStore();
 const connectionStore = useConnectionStore();
 
-// 节目列表（从后端获取，这里先用 mock 数据）
-const programs = ref([
-  { id: 'p1', name: '龙腾四海', team: '市场部', coverImage: '' },
-  { id: 'p2', name: '金马奔腾', team: '技术部', coverImage: '' },
-  { id: 'p3', name: '春风得意', team: '人力资源部', coverImage: '' },
-  { id: 'p4', name: '鸿运当头', team: '财务部', coverImage: '' },
-  { id: 'p5', name: '马到成功', team: '运营部', coverImage: '' },
-  { id: 'p6', name: '一马当先', team: '产品部', coverImage: '' },
-  { id: 'p7', name: '万马奔腾', team: '设计部', coverImage: '' },
-  { id: 'p8', name: '龙马精神', team: '销售部', coverImage: '' },
-]);
+// Use server-synced programs from voting store
+const programs = computed(() => {
+  // If no programs from server, show default list
+  if (votingStore.programs.length === 0) {
+    return [
+      { id: 'p1', name: '龙腾四海', teamName: '市场部', order: 1, status: 'pending' as const, votes: 0 },
+      { id: 'p2', name: '金马奔腾', teamName: '技术部', order: 2, status: 'pending' as const, votes: 0 },
+      { id: 'p3', name: '春风得意', teamName: '人力资源部', order: 3, status: 'pending' as const, votes: 0 },
+      { id: 'p4', name: '鸿运当头', teamName: '财务部', order: 4, status: 'pending' as const, votes: 0 },
+      { id: 'p5', name: '马到成功', teamName: '运营部', order: 5, status: 'pending' as const, votes: 0 },
+      { id: 'p6', name: '一马当先', teamName: '产品部', order: 6, status: 'pending' as const, votes: 0 },
+      { id: 'p7', name: '万马奔腾', teamName: '设计部', order: 7, status: 'pending' as const, votes: 0 },
+      { id: 'p8', name: '龙马精神', teamName: '销售部', order: 8, status: 'pending' as const, votes: 0 },
+    ];
+  }
+  return votingStore.programs;
+});
 
-const isLoading = ref(false);
+// Voting status message
+const votingStatusMessage = computed(() => {
+  if (!votingStore.votingOpen) return '投票尚未开始';
+  return '投票进行中';
+});
 
 onMounted(() => {
   if (!connectionStore.isConnected) {
@@ -44,15 +54,23 @@ onMounted(() => {
       </div>
     </header>
 
+    <!-- Voting Status Bar -->
+    <div class="voting-status-bar" :class="{ active: votingStore.votingOpen }">
+      <span class="status-dot" :class="{ pulsing: votingStore.votingOpen }"></span>
+      <span class="status-text">{{ votingStatusMessage }}</span>
+    </div>
+
     <!-- Program List -->
     <main class="program-list">
       <ProgramCard
-        v-for="program in programs"
+        v-for="(program, index) in programs"
         :key="program.id"
         :program-id="program.id"
         :program-name="program.name"
-        :team-name="program.team"
-        :cover-image="program.coverImage"
+        :team-name="program.teamName"
+        :index="index"
+        :status="program.status"
+        :is-current="program.id === votingStore.currentProgramId"
       />
     </main>
 
@@ -132,4 +150,51 @@ onMounted(() => {
   flex-direction: column;
   gap: $spacing-lg;
 }
+
+// Voting Status Bar
+.voting-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: $spacing-sm $spacing-lg;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+
+  &.active {
+    background: rgba($color-gold, 0.1);
+    border-color: rgba($color-gold, 0.2);
+  }
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #666;
+
+  &.pulsing {
+    background: #22c55e;
+    animation: pulse-dot 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+  50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
+}
+
+.status-text {
+  flex: 1;
+}
+
+.late-catch-hint {
+  font-size: 10px;
+  color: $color-gold;
+  padding: 2px 8px;
+  background: rgba($color-gold, 0.15);
+  border-radius: 4px;
+}
 </style>
+

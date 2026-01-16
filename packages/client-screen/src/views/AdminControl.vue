@@ -43,6 +43,41 @@ function resumeVoting() {
   admin.controlVoting('resume');
 }
 
+// Program voting control
+function nextProgram() {
+  const socket = admin.getSocket();
+  if (socket) {
+    socket.emit('admin:next_program' as any, {}, (response: any) => {
+      if (!response.success) {
+        console.error('Failed to move to next program:', response.message);
+      }
+    });
+  }
+}
+
+function startProgramVoting(programId: string) {
+  const socket = admin.getSocket();
+  if (socket) {
+    socket.emit('admin:start_program' as any, { programId }, (response: any) => {
+      if (!response.success) {
+        console.error('Failed to start program voting:', response.message);
+      }
+    });
+  }
+}
+
+function toggleLateCatch() {
+  const socket = admin.getSocket();
+  if (socket) {
+    const newValue = !admin.allowLateCatch;
+    socket.emit('admin:toggle_late_catch' as any, { enabled: newValue }, (response: any) => {
+      if (!response.success) {
+        console.error('Failed to toggle late catch:', response.message);
+      }
+    });
+  }
+}
+
 // Lottery control
 function startGalaxy() {
   admin.controlLottery('start_galaxy');
@@ -220,6 +255,30 @@ onUnmounted(() => {
             >
               关闭投票
             </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section A2: Program Votes Display -->
+      <section class="control-section program-section">
+        <div class="section-header">
+          <h2>节目票数</h2>
+          <span class="section-status">共 {{ admin.programs.length }} 个节目</span>
+        </div>
+
+        <div class="section-body">
+          <!-- Program Vote List (Read-only) -->
+          <div class="program-list">
+            <div
+              v-for="(program, idx) in admin.programs"
+              :key="program.id"
+              class="program-item readonly"
+            >
+              <span class="program-order">{{ idx + 1 }}</span>
+              <span class="program-name">{{ program.name }}</span>
+              <span class="program-team">{{ program.teamName }}</span>
+              <span class="program-votes">{{ program.votes }} 票</span>
+            </div>
           </div>
         </div>
       </section>

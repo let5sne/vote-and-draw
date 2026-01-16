@@ -44,83 +44,40 @@ const currentDate = computed(() => {
       opacity: inkOpacity,
     }"
   >
-    <!-- Circular Date Stamp Design -->
+    <!-- Simplified SVG with award name on top and nickname on bottom -->
     <svg
-      viewBox="0 0 120 120"
+      viewBox="0 0 100 100"
       class="postmark-svg"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <!-- Outer Ring -->
-      <circle
-        cx="60"
-        cy="60"
-        r="54"
-        fill="none"
-        :stroke="inkColor"
-        stroke-width="3"
-      />
+      <!-- Double Ring Design (Mobile characteristic) -->
+      <circle cx="50" cy="50" r="48" fill="none" :stroke="inkColor" stroke-width="2" />
+      <circle cx="50" cy="50" r="42" fill="none" :stroke="inkColor" stroke-width="1" />
 
-      <!-- Inner Ring -->
-      <circle
-        cx="60"
-        cy="60"
-        r="46"
-        fill="none"
-        :stroke="inkColor"
-        stroke-width="1.5"
-      />
-
-      <!-- Top Arc Text (Award Name) -->
+      <!-- Text paths consistent with Big Screen -->
       <defs>
-        <path
-          id="topArc"
-          d="M 15,60 A 45,45 0 0,1 105,60"
-          fill="none"
-        />
-        <path
-          id="bottomArc"
-          d="M 105,60 A 45,45 0 0,1 15,60"
-          fill="none"
-        />
+        <path id="path-top" d="M 20,50 A 30,30 0 1,1 80,50" />
+        <path id="path-bottom" d="M 80,50 A 30,30 0 0,1 20,50" />
       </defs>
 
-      <text
-        :fill="inkColor"
-        font-size="11"
-        font-weight="bold"
-        font-family="'Noto Serif SC', serif"
-        letter-spacing="2"
-      >
-        <textPath href="#topArc" startOffset="50%" text-anchor="middle">
+      <!-- Top Text: Award Name -->
+      <text class="postmark-text top" :fill="inkColor">
+        <textPath xlink:href="#path-top" startOffset="50%" text-anchor="middle">
           {{ awardName }}
         </textPath>
       </text>
-
-      <!-- Bottom Arc Text (Date & User) -->
-      <text
-        :fill="inkColor"
-        font-size="8"
-        font-family="'Courier New', monospace"
-      >
-        <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">
-          {{ currentDate }}{{ userName ? ` · ${userName}` : '' }}
+      
+      <!-- Middle Text: Date -->
+      <text x="50" y="50" class="postmark-text date" text-anchor="middle" dominant-baseline="central" :fill="inkColor">
+        {{ currentDate }}
+      </text>
+      
+      <!-- Bottom Text: Nickname -->
+      <text class="postmark-text bottom" :fill="inkColor">
+        <textPath xlink:href="#path-bottom" startOffset="50%" text-anchor="middle">
+          {{ userName || '访客' }}
         </textPath>
       </text>
-
-      <!-- Center Icon -->
-      <text
-        x="60"
-        y="68"
-        text-anchor="middle"
-        font-size="28"
-        class="center-icon"
-      >
-        {{ awardIcon }}
-      </text>
-
-      <!-- Decorative Stars -->
-      <text x="20" y="64" :fill="inkColor" font-size="8">★</text>
-      <text x="95" y="64" :fill="inkColor" font-size="8">★</text>
     </svg>
 
     <!-- Grunge Texture Overlay -->
@@ -133,9 +90,9 @@ const currentDate = computed(() => {
 
 .postmark {
   position: relative;
-  width: 80px;
-  height: 80px;
-  // CRITICAL: Multiply blend mode for ink absorption effect
+  width: 70px;
+  height: 70px;
+  // Multiply blend mode for realism
   mix-blend-mode: multiply;
   animation: stamp-reveal 0.3s ease-out forwards;
   transform-origin: center center;
@@ -147,32 +104,22 @@ const currentDate = computed(() => {
   display: block;
 }
 
-.center-icon {
-  // Emoji doesn't take fill color, but we can adjust opacity
-  opacity: 0.9;
+.postmark-text {
+  font-family: 'Kaiti', 'STKaiti', serif;
+  font-weight: bold;
+  
+  &.top { font-size: 11px; }
+  &.date { font-size: 10px; letter-spacing: 0.5px; }
+  &.bottom { font-size: 10px; }
 }
 
-// Grunge texture for realistic ink imperfection
 .grunge-overlay {
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.12'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
   pointer-events: none;
   border-radius: 50%;
-}
-
-// Color variants
-.postmark--red {
-  .postmark-svg {
-    filter: drop-shadow(0 0 1px rgba(194, 31, 48, 0.3));
-  }
-}
-
-.postmark--gold {
-  .postmark-svg {
-    filter: drop-shadow(0 0 1px rgba(212, 168, 75, 0.3));
-  }
 }
 
 @keyframes stamp-reveal {
