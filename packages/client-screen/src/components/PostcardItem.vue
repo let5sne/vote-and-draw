@@ -302,8 +302,10 @@ defineExpose({
 
 .address-zone {
   text-align: left;
-  border-top: 1px solid #999;
-  padding-top: 8px;
+  border-bottom: 1px solid #999;
+  padding-bottom: 8px;
+  margin-left: -25px;
+  margin-top: -40px;
   width: 100%;
 }
 
