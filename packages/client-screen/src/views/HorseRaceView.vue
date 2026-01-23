@@ -138,7 +138,7 @@ $color-text-muted: #888;
   height: 100%;
   position: relative;
   overflow: hidden;
-  background: #0a0a0a;
+  background: #c41230;
 }
 
 .race-canvas {

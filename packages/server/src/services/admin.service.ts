@@ -419,9 +419,9 @@ class AdminService {
           this.state.lottery = {
             round: 1,
             subPhase: 'IDLE',
-            prizeLevel: firstPrize?.level || '特等奖',
-            prizeName: firstPrize?.name || '待配置',
-            winnerCount: firstPrize?.winnerCount || 1,
+            prizeLevel: firstPrize?.level || '第一轮抽奖',
+            prizeName: firstPrize?.name || '幸运伴手礼',
+            winnerCount: firstPrize?.winnerCount || 7,
             currentWinners: [],
           };
           break;
@@ -497,12 +497,15 @@ class AdminService {
       }
 
       if (scope === 'all' || scope === 'lottery') {
+        // 从配置获取第一轮奖项
+        const prizes = prizeConfigService.getPrizes();
+        const firstPrize = prizes.find(p => p.round === 1) || prizes[0];
         this.state.lottery = {
           round: 1,
           subPhase: 'IDLE',
-          prizeLevel: '特等奖',
-          prizeName: 'iPhone 16 Pro Max',
-          winnerCount: 1,
+          prizeLevel: firstPrize?.level || '第一轮抽奖',
+          prizeName: firstPrize?.name || '幸运伴手礼',
+          winnerCount: firstPrize?.winnerCount || 7,
           currentWinners: [],
         };
       }

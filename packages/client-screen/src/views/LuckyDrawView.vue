@@ -144,12 +144,22 @@ function startGalaxy() {
   // Clear previous winners
   winners.value = [];
 
-  // 使用真实参与者数据（如果有的话）
-  const participants = realParticipants.length > 0 ? realParticipants : [];
-  
+  // 使用真实参与者数据，如果没有则使用演示数据
+  let participants = realParticipants.length > 0 ? realParticipants : [];
+
   if (participants.length === 0) {
-    console.warn('[抽奖] 无参与者数据，请先导入名单');
-    return;
+    console.warn('[抽奖] 无参与者数据，使用演示数据');
+    // 演示数据
+    participants = [
+      { id: 'demo1', name: '张三', department: '技术部', zodiac: 'horse', age: 30 },
+      { id: 'demo2', name: '李四', department: '市场部', zodiac: 'other', age: 28 },
+      { id: 'demo3', name: '王五', department: '财务部', zodiac: 'horse', age: 32 },
+      { id: 'demo4', name: '赵六', department: '人事部', zodiac: 'other', age: 26 },
+      { id: 'demo5', name: '钱七', department: '运营部', zodiac: 'horse', age: 35 },
+      { id: 'demo6', name: '孙八', department: '技术部', zodiac: 'other', age: 29 },
+      { id: 'demo7', name: '周九', department: '市场部', zodiac: 'horse', age: 31 },
+      { id: 'demo8', name: '吴十', department: '财务部', zodiac: 'other', age: 27 },
+    ];
   }
 
   // Set participants and start galaxy view

@@ -11,7 +11,7 @@ const COLORS = {
   red: 0xc21f30,
   redLight: 0xe63946,
   redDark: 0x8b0000,
-  wineRed: 0x2a0a0e,
+  wineRed: 0xc41230, // Festive bright Chinese red
   black: 0x000000,
   white: 0xffffff,
 };
@@ -245,9 +245,13 @@ export class LotteryMachine {
     this.confettiContainer.removeChildren();
     this.dimOverlay.clear();
 
-    // Reset particles
+    // Reset particles - restore visibility
     this.nameParticles.forEach((p) => {
       p.isWinner = false;
+      if (p.text) {
+        p.text.visible = true;
+        p.text.alpha = 1;
+      }
     });
 
     this.phase = 'galaxy';

@@ -61,10 +61,10 @@ class PrizeConfigService {
     private getDefaults(): PrizeConfigFile {
         return {
             prizes: [
-                { round: 1 as LotteryRound, level: '特等奖', name: 'iPhone 16 Pro Max', winnerCount: 1 },
-                { round: 2 as LotteryRound, level: '一等奖', name: 'iPad Pro', winnerCount: 3 },
-                { round: 3 as LotteryRound, level: '二等奖', name: 'AirPods Pro', winnerCount: 5 },
-                { round: 4 as LotteryRound, level: '三等奖', name: '京东卡 500元', winnerCount: 10, zodiacFilter: 'horse' },
+                { round: 1 as LotteryRound, level: '第一轮抽奖', name: '幸运伴手礼', winnerCount: 7 },
+                { round: 2 as LotteryRound, level: '第二轮抽奖', name: '幸运伴手礼', winnerCount: 3 },
+                { round: 3 as LotteryRound, level: '第三轮抽奖', name: '幸运伴手礼', winnerCount: 4 },
+                { round: 4 as LotteryRound, level: '第四轮抽奖', name: '幸运伴手礼', winnerCount: 1, zodiacFilter: 'horse' },
             ],
             settings: {
                 minStormDuration: 3000,

@@ -2,7 +2,7 @@ import { Application, Container, Graphics, Ticker } from 'pixi.js';
 
 // Cinematic color palette
 const COLORS = {
-  wineRed: 0x2a0a0e,
+  wineRed: 0xc41230, // Festive bright Chinese red
   gold: 0xf0c239,
   goldDark: 0xd4a84b,
   goldLight: 0xffd700,
@@ -81,24 +81,8 @@ export class BackgroundEffect {
   }
 
   private drawVignette(): void {
-    const vignette = new Graphics();
-    const w = this.app.screen.width;
-    const h = this.app.screen.height;
-    const cx = w / 2;
-    const cy = h / 2;
-    const maxRadius = Math.sqrt(cx * cx + cy * cy);
-
-    // Create radial gradient effect with multiple circles
-    for (let i = 20; i >= 0; i--) {
-      const ratio = i / 20;
-      const radius = maxRadius * (0.3 + ratio * 0.7);
-      const alpha = ratio * 0.8;
-
-      vignette.circle(cx, cy, radius);
-      vignette.fill({ color: 0x000000, alpha });
-    }
-
-    this.app.stage.addChildAt(vignette, 0);
+    // Disabled vignette for pure solid color background
+    // Keep method for potential future use
   }
 
   private initDustParticles(): void {
