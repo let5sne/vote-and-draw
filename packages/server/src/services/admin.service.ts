@@ -3,6 +3,8 @@
  */
 import { redis } from '../config/redis';
 import { logger } from '../utils/logger';
+import { prizeConfigService } from './prize-config.service';
+import { participantService } from './participant.service';
 import type {
   AdminState,
   SystemPhase,
@@ -60,8 +62,34 @@ class AdminService {
         await this.saveState();
         logger.info('Admin state initialized with defaults');
       }
+
+      // 从配置文件刷新当前轮次的奖项信息
+      await this.refreshPrizeFromConfig();
     } catch (error) {
       logger.error({ error }, 'Failed to initialize admin state');
+    }
+  }
+
+  /**
+   * Refresh lottery prize info from config file
+   */
+  async refreshPrizeFromConfig(): Promise<void> {
+    try {
+      const prizes = prizeConfigService.getPrizes();
+      const currentPrize = prizes.find(p => p.round === this.state.lottery.round);
+      if (currentPrize) {
+        this.state.lottery.prizeLevel = currentPrize.level;
+        this.state.lottery.prizeName = currentPrize.name;
+        this.state.lottery.winnerCount = currentPrize.winnerCount;
+        await this.saveState();
+        logger.info({
+          round: this.state.lottery.round,
+          level: currentPrize.level,
+          name: currentPrize.name
+        }, 'Prize config refreshed from config file');
+      }
+    } catch (error) {
+      logger.error({ error }, 'Failed to refresh prize config');
     }
   }
 
@@ -370,7 +398,9 @@ class AdminService {
             return { success: false, message: 'Already at final round' };
           }
           const nextRound = (this.state.lottery.round + 1) as LotteryRound;
-          const prizeConfig = PRIZE_CONFIG.find(p => p.round === nextRound);
+          // 使用服务器配置
+          const serverPrizes = prizeConfigService.getPrizes();
+          const prizeConfig = serverPrizes.find(p => p.round === nextRound) || PRIZE_CONFIG.find(p => p.round === nextRound);
           this.state.lottery.round = nextRound;
           this.state.lottery.subPhase = 'IDLE';
           this.state.lottery.currentWinners = [];
@@ -383,12 +413,15 @@ class AdminService {
           break;
 
         case 'reset':
+          // 使用服务器配置获取第一轮奖项
+          const resetPrizes = prizeConfigService.getPrizes();
+          const firstPrize = resetPrizes.find(p => p.round === 1) || resetPrizes[0] || PRIZE_CONFIG[0];
           this.state.lottery = {
             round: 1,
             subPhase: 'IDLE',
-            prizeLevel: '特等奖',
-            prizeName: 'iPhone 16 Pro Max',
-            winnerCount: 1,
+            prizeLevel: firstPrize?.level || '特等奖',
+            prizeName: firstPrize?.name || '待配置',
+            winnerCount: firstPrize?.winnerCount || 1,
             currentWinners: [],
           };
           break;
@@ -403,29 +436,43 @@ class AdminService {
   }
 
   /**
-   * Pick random winners (simplified implementation)
+   * Pick random winners from real participants
    */
   private pickRandomWinners(): LotteryWinner[] {
-    const prizeConfig = PRIZE_CONFIG.find(p => p.round === this.state.lottery.round);
+    const prizes = prizeConfigService.getPrizes();
+    const prizeConfig = prizes.find(p => p.round === this.state.lottery.round) || PRIZE_CONFIG.find(p => p.round === this.state.lottery.round);
     const count = prizeConfig?.winnerCount || 1;
 
-    // Demo winners for testing
-    const demoNames = [
-      { id: 'w1', name: '张明', department: '技术部' },
-      { id: 'w2', name: '李华', department: '市场部' },
-      { id: 'w3', name: '王强', department: '产品部' },
-      { id: 'w4', name: '赵丽', department: '设计部' },
-      { id: 'w5', name: '刘伟', department: '运营部' },
-      { id: 'w6', name: '陈晨', department: '财务部' },
-      { id: 'w7', name: '周杰', department: '人事部' },
-      { id: 'w8', name: '吴欣', department: '销售部' },
-      { id: 'w9', name: '郑雪', department: '技术部' },
-      { id: 'w10', name: '孙浩', department: '市场部' },
-    ];
+    // 从导入的参与者中抽取
+    const allParticipants = participantService.getAll();
 
-    // Shuffle and pick
-    const shuffled = [...demoNames].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, count);
+    if (allParticipants.length === 0) {
+      logger.warn('No participants available, using demo data');
+      // 降级到 demo 数据
+      const demoNames = [
+        { id: 'demo1', name: '张三', department: '待导入' },
+        { id: 'demo2', name: '李四', department: '待导入' },
+        { id: 'demo3', name: '王五', department: '待导入' },
+      ];
+      return demoNames.slice(0, count);
+    }
+
+    // 根据当前轮次的 poolTag 过滤参与者
+    let eligibleParticipants = allParticipants;
+    const poolTag = (prizeConfig as any)?.poolTag;
+    if (poolTag && poolTag !== 'all') {
+      eligibleParticipants = allParticipants.filter((p: any) => p.tags?.includes(poolTag));
+    }
+
+    // 随机抽取
+    const shuffled = [...eligibleParticipants].sort(() => Math.random() - 0.5);
+    const winners = shuffled.slice(0, count).map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      department: p.position, // 岗位作为部门显示
+    }));
+
+    return winners;
   }
 
   /**

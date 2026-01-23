@@ -3,6 +3,8 @@ import { computed } from 'vue';
 import { useVotingStore, TICKET_INFO } from '../stores/voting';
 import { TICKET_TYPES, type TicketType } from '@gala/shared/constants';
 
+import { GUOCHAO_ICONS } from '../utils/svgIcons';
+
 const emit = defineEmits<{
   select: [ticketType: TicketType];
 }>();
@@ -17,6 +19,7 @@ const medals = computed(() => {
     isSelected: votingStore.selectedStamp === type,
     // Fan layout angle
     angle: (index - 3) * 8,
+    svg: GUOCHAO_ICONS[type as keyof typeof GUOCHAO_ICONS],
   }));
 });
 
@@ -48,7 +51,7 @@ function handleMedalClick(type: TicketType) {
       >
         <div class="medal-icon">
           <div class="medal-face">
-            <span class="medal-emoji">🏅</span>
+            <div class="medal-svg-wrapper" v-html="medal.svg"></div>
           </div>
           <span class="medal-label">{{ medal.name.slice(2) }}</span>
         </div>
@@ -57,7 +60,7 @@ function handleMedalClick(type: TicketType) {
 
     <div v-if="votingStore.isStampSelected" class="dock-hint">
       <span class="hint-arrow">👆</span>
-      <span>选择节目出牌</span>
+      <span>选择节目，盖章投票</span>
     </div>
   </div>
 </template>
@@ -78,39 +81,45 @@ function handleMedalClick(type: TicketType) {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  padding: $spacing-sm $spacing-md $spacing-md;
-  background: linear-gradient(
-    to top,
-    rgba(26, 26, 26, 0.95) 0%,
-    rgba(26, 26, 26, 0.8) 70%,
-    transparent 100%
-  );
+  padding: $spacing-md $spacing-md $spacing-lg;
+  // Red Glassmorphism
+  background: $color-surface-glass;
+  backdrop-filter: $backdrop-blur;
+  -webkit-backdrop-filter: $backdrop-blur;
+  border-top: 1px solid rgba($color-gold, 0.3);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.3);
+  border-radius: $radius-xl $radius-xl 0 0;
 }
 
 .medal-slot {
   position: relative;
   transform: rotate(var(--angle)) translateY(0);
   transform-origin: bottom center;
-  transition: transform 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   cursor: pointer;
-  margin: 0 -4px;
+  margin: 0 -2px;
 
   &:active {
     transform: rotate(var(--angle)) translateY(-4px) scale(0.95);
   }
 
   &.is-used {
-    opacity: 0.3;
-    filter: grayscale(1);
+    opacity: 0.2;
+    filter: grayscale(1) brightness(0.5);
     pointer-events: none;
   }
 
   &.is-selected {
-    transform: rotate(0deg) translateY(-20px) scale(1.15);
+    transform: rotate(0deg) translateY(-25px) scale(1.25);
     z-index: 10;
 
-    .medal-icon {
-      filter: drop-shadow(0 8px 16px rgba($color-gold, 0.6));
+    .medal-face {
+      background: linear-gradient(135deg, $color-gold 0%, #fff 50%, $color-gold 100%);
+      color: $color-primary;
+      box-shadow: 
+        0 8px 24px rgba($color-gold, 0.6),
+        0 0 0 2px rgba($color-gold, 0.4);
+      animation: selected-glow 1.5s ease-in-out infinite;
     }
   }
 }
@@ -119,27 +128,41 @@ function handleMedalClick(type: TicketType) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $spacing-xs;
-  transition: filter 0.2s ease;
+  gap: $spacing-sm;
 }
 
 .medal-face {
-  width: 48px;
-  height: 48px;
-  background: linear-gradient(
-    135deg,
-    $color-gold 0%,
-    #ffd700 50%,
-    $color-gold 100%
-  );
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(135deg, $color-primary-dark 0%, $color-primary 50%, $color-primary-dark 100%);
+  color: $color-gold;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow:
-    0 4px 8px rgba(0, 0, 0, 0.3),
-    inset 0 2px 4px rgba(255, 255, 255, 0.4);
-  border: 2px solid rgba(255, 255, 255, 0.3);
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    inset 0 1px 2px rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba($color-gold, 0.4);
+  transition: all 0.3s ease;
+}
+
+.medal-svg-wrapper {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  :deep(svg) {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+@keyframes selected-glow {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba($color-gold, 0.5)); }
+  50% { filter: drop-shadow(0 0 15px rgba($color-gold, 0.8)); }
 }
 
 .medal-emoji {

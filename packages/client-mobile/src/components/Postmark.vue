@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 
+import { GUOCHAO_ICONS } from '../utils/svgIcons';
+
 interface Props {
   awardName: string;
-  awardIcon?: string;
+  awardIconKey: string; // Changed from awardIcon
   userName?: string;
   color?: 'red' | 'gold';
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  awardIcon: '🏅',
+  awardIconKey: 'creative',
   userName: '',
-  color: 'red',
+  color: 'gold', // Changed default to gold for mobile "applied" state
 });
 
 // Random imperfections for realism
@@ -26,8 +28,10 @@ onMounted(() => {
 });
 
 const inkColor = computed(() => {
-  return props.color === 'gold' ? '#D4A84B' : '#C21F30';
+  return props.color === 'gold' ? '#F0C239' : '#C21F30';
 });
+
+const svgIcon = computed(() => GUOCHAO_ICONS[props.awardIconKey as keyof typeof GUOCHAO_ICONS] || '');
 
 const currentDate = computed(() => {
   const now = new Date();
@@ -40,8 +44,8 @@ const currentDate = computed(() => {
     class="postmark"
     :class="[`postmark--${color}`]"
     :style="{
-      transform: `rotate(${rotation}deg)`,
-      opacity: inkOpacity,
+      '--rotation': `${rotation}deg`,
+      '--ink-opacity': inkOpacity,
     }"
   >
     <!-- Simplified SVG with award name on top and nickname on bottom -->
@@ -50,14 +54,14 @@ const currentDate = computed(() => {
       class="postmark-svg"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <!-- Double Ring Design (Mobile characteristic) -->
-      <circle cx="50" cy="50" r="48" fill="none" :stroke="inkColor" stroke-width="2" />
-      <circle cx="50" cy="50" r="42" fill="none" :stroke="inkColor" stroke-width="1" />
+      <!-- Double Ring Design -->
+      <circle cx="50" cy="50" r="46" fill="none" :stroke="inkColor" stroke-width="2" />
+      <circle cx="50" cy="50" r="40" fill="none" :stroke="inkColor" stroke-width="1.2" />
 
-      <!-- Text paths consistent with Big Screen -->
+      <!-- Text paths -->
       <defs>
-        <path id="path-top" d="M 20,50 A 30,30 0 1,1 80,50" />
-        <path id="path-bottom" d="M 80,50 A 30,30 0 0,1 20,50" />
+        <path id="path-top" d="M 22,50 A 28,28 0 1,1 78,50" />
+        <path id="path-bottom" d="M 78,50 A 28,28 0 0,1 22,50" />
       </defs>
 
       <!-- Top Text: Award Name -->
@@ -67,8 +71,13 @@ const currentDate = computed(() => {
         </textPath>
       </text>
       
-      <!-- Middle Text: Date -->
-      <text x="50" y="50" class="postmark-text date" text-anchor="middle" dominant-baseline="central" :fill="inkColor">
+      <!-- Middle: SVG Icon -->
+      <g transform="translate(35, 35) scale(0.3)" :style="{ color: inkColor }">
+        <g v-html="svgIcon"></g>
+      </g>
+      
+      <!-- Date: slightly below center -->
+      <text x="50" y="65" class="postmark-text date" text-anchor="middle" dominant-baseline="central" :fill="inkColor">
         {{ currentDate }}
       </text>
       
@@ -90,11 +99,11 @@ const currentDate = computed(() => {
 
 .postmark {
   position: relative;
-  width: 70px;
-  height: 70px;
+  width: 76px;
+  height: 76px;
   // Multiply blend mode for realism
   mix-blend-mode: multiply;
-  animation: stamp-reveal 0.3s ease-out forwards;
+  animation: stamp-reveal 0.4s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
   transform-origin: center center;
 }
 
@@ -108,15 +117,15 @@ const currentDate = computed(() => {
   font-family: 'Kaiti', 'STKaiti', serif;
   font-weight: bold;
   
-  &.top { font-size: 11px; }
-  &.date { font-size: 10px; letter-spacing: 0.5px; }
-  &.bottom { font-size: 10px; }
+  &.top { font-size: 10px; letter-spacing: 1px; }
+  &.date { font-size: 8px; letter-spacing: 0.5px; opacity: 0.8; }
+  &.bottom { font-size: 9px; }
 }
 
 .grunge-overlay {
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.12'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
   pointer-events: none;
   border-radius: 50%;
@@ -125,15 +134,11 @@ const currentDate = computed(() => {
 @keyframes stamp-reveal {
   0% {
     opacity: 0;
-    transform: scale(1.2) rotate(var(--rotation, 0deg));
-  }
-  50% {
-    opacity: 1;
-    transform: scale(0.95) rotate(var(--rotation, 0deg));
+    transform: scale(1.6) rotate(var(--rotation));
   }
   100% {
-    opacity: var(--ink-opacity, 0.9);
-    transform: scale(1) rotate(var(--rotation, 0deg));
+    opacity: var(--ink-opacity);
+    transform: scale(1) rotate(var(--rotation));
   }
 }
 </style>

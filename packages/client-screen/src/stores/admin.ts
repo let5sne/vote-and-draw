@@ -43,6 +43,24 @@ export const useAdminStore = defineStore('admin', () => {
   const stormStartedAt = ref<number | null>(null);
   const currentWinners = ref<Array<{ id: string; name: string; department: string }>>([]);
 
+  // Timer for countdown updates
+  const currentTime = ref(Date.now());
+  let countdownTimer: ReturnType<typeof setInterval> | null = null;
+
+  function startCountdownTimer() {
+    if (countdownTimer) return;
+    countdownTimer = setInterval(() => {
+      currentTime.value = Date.now();
+    }, 100);
+  }
+
+  function stopCountdownTimer() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+  }
+
   // Music State
   const musicPlaying = ref(false);
   const musicTrack = ref<'bgm' | 'lottery' | 'fanfare' | 'none'>('none');
@@ -67,14 +85,14 @@ export const useAdminStore = defineStore('admin', () => {
   const canStopLottery = computed(() => {
     if (lotterySubPhase.value !== 'STORM') return false;
     if (!stormStartedAt.value) return false;
-    // 3-second safety delay
-    return Date.now() - stormStartedAt.value >= 3000;
+    // 3-second safety delay (use currentTime for reactivity)
+    return currentTime.value - stormStartedAt.value >= 3000;
   });
 
   const stopButtonCountdown = computed(() => {
     if (lotterySubPhase.value !== 'STORM') return 0;
     if (!stormStartedAt.value) return 3;
-    const elapsed = Date.now() - stormStartedAt.value;
+    const elapsed = currentTime.value - stormStartedAt.value;
     return Math.max(0, Math.ceil((3000 - elapsed) / 1000));
   });
 
@@ -86,6 +104,7 @@ export const useAdminStore = defineStore('admin', () => {
       votingPaused: votingPaused.value,
       lotteryRound: lotteryRound.value,
       lotterySubPhase: lotterySubPhase.value,
+      stormStartedAt: stormStartedAt.value,
       currentWinners: currentWinners.value,
       musicPlaying: musicPlaying.value,
       musicTrack: musicTrack.value,
@@ -104,9 +123,15 @@ export const useAdminStore = defineStore('admin', () => {
         votingPaused.value = state.votingPaused || false;
         lotteryRound.value = state.lotteryRound || 1;
         lotterySubPhase.value = state.lotterySubPhase || 'IDLE';
+        stormStartedAt.value = state.stormStartedAt || null;
         currentWinners.value = state.currentWinners || [];
         musicPlaying.value = state.musicPlaying || false;
         musicTrack.value = state.musicTrack || 'none';
+
+        // If in STORM phase but stormStartedAt is missing, set it to allow stopping
+        if (lotterySubPhase.value === 'STORM' && !stormStartedAt.value) {
+          stormStartedAt.value = Date.now() - 4000; // Allow immediate stop
+        }
       }
     } catch (e) {
       console.error('[Admin] Failed to restore state:', e);
@@ -115,10 +140,19 @@ export const useAdminStore = defineStore('admin', () => {
 
   // Watch for state changes and persist
   watch(
-    [systemPhase, votingOpen, votingPaused, lotteryRound, lotterySubPhase, currentWinners, musicPlaying, musicTrack],
+    [systemPhase, votingOpen, votingPaused, lotteryRound, lotterySubPhase, stormStartedAt, currentWinners, musicPlaying, musicTrack],
     () => saveState(),
     { deep: true }
   );
+
+  // Watch lotterySubPhase to manage countdown timer
+  watch(lotterySubPhase, (newPhase) => {
+    if (newPhase === 'STORM') {
+      startCountdownTimer();
+    } else {
+      stopCountdownTimer();
+    }
+  }, { immediate: true });
 
   // Connect to server
   function connect() {

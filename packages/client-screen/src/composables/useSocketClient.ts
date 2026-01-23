@@ -7,6 +7,7 @@ import type {
   DrawSpinPayload,
   DrawWinnerPayload,
   VoteUpdatePayload,
+  AdminState,
 } from '@gala/shared/types';
 import { SOCKET_EVENTS } from '@gala/shared/constants';
 
@@ -42,6 +43,7 @@ export interface VoteEvent {
 
 export type VoteUpdateCallback = (event: VoteEvent) => void;
 export type LotteryStateCallback = (state: LotteryState) => void;
+export type AdminStateCallback = (state: AdminState) => void;
 
 // ============================================================================
 // Composable
@@ -68,6 +70,10 @@ export function useSocketClient() {
   // Event callbacks
   const voteCallbacks = new Set<VoteUpdateCallback>();
   const lotteryCallbacks = new Set<LotteryStateCallback>();
+  const adminCallbacks = new Set<AdminStateCallback>();
+
+  // Admin state (from server)
+  const adminState = ref<AdminState | null>(null);
 
   // Heartbeat
   let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
@@ -141,6 +147,16 @@ export function useSocketClient() {
       // Notify all registered callbacks
       voteCallbacks.forEach(cb => cb(event));
     });
+
+    // Admin state sync (from admin control panel)
+    socketInstance.on(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, (state: AdminState) => {
+      adminState.value = state;
+      // Notify all registered callbacks
+      adminCallbacks.forEach(cb => cb(state));
+    });
+
+    // Request initial admin state
+    socketInstance.emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any);
 
     // Lottery events
     socketInstance.on('draw:started' as any, (data: DrawStartPayload) => {
@@ -226,6 +242,11 @@ export function useSocketClient() {
     return () => lotteryCallbacks.delete(callback);
   }
 
+  function onAdminStateChange(callback: AdminStateCallback): () => void {
+    adminCallbacks.add(callback);
+    return () => adminCallbacks.delete(callback);
+  }
+
   function notifyLotteryCallbacks(): void {
     lotteryCallbacks.forEach(cb => cb(lotteryState.value));
   }
@@ -268,12 +289,14 @@ export function useSocketClient() {
     onlineUsers: readonly(onlineUsers),
     latency: readonly(latency),
     lotteryState: readonly(lotteryState),
+    adminState: readonly(adminState),
 
     // Methods
     connect,
     disconnect,
     onVoteUpdate,
     onLotteryStateChange,
+    onAdminStateChange,
     startLottery,
     stopLottery,
 

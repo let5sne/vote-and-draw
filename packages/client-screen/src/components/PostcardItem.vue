@@ -15,7 +15,7 @@ const TICKET_TYPE_NAMES: Record<string, string> = {
   potential: '最具潜力',
 };
 
-interface Props {
+export interface Props {
   id: string;
   name: string;
   teamName: string;

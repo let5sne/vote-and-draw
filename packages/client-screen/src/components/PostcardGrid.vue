@@ -3,7 +3,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue';
 import PostcardItem from './PostcardItem.vue';
 import type { VotingProgram } from '@gala/shared/types';
 
-interface Props {
+export interface Props {
   programs: VotingProgram[];
   columns?: number;
   rows?: number;

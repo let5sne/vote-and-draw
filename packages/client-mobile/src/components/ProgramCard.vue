@@ -4,6 +4,7 @@ import { useVotingStore, TICKET_INFO } from '../stores/voting';
 import { useConnectionStore } from '../stores/connection';
 import Postmark from './Postmark.vue';
 import stampImage from '../assets/images/stamp-horse-2026.png';
+import { GUOCHAO_ICONS } from '../utils/svgIcons';
 import type { TicketType } from '@gala/shared/constants';
 import type { VoteStamp } from '@gala/shared/types';
 
@@ -161,9 +162,9 @@ function delay(ms: number): Promise<void> {
           <Postmark
             v-if="hasStamp && stampInfo"
             :award-name="stampInfo.name"
-            :award-icon="stampInfo.icon"
+            :award-icon-key="stampedWith"
             :user-name="connectionStore.userName || ''"
-            color="red"
+            color="gold"
             class="applied-stamp"
           />
         </div>
@@ -177,9 +178,18 @@ function delay(ms: number): Promise<void> {
           class="stamp-tool"
           :class="[`phase-${stampPhase}`]"
         >
-          <div class="tool-handle"></div>
+          <div class="tool-handle">
+            <div class="handle-top"></div>
+            <div class="handle-body"></div>
+          </div>
           <div class="tool-base">
-            <span class="tool-icon">{{ TICKET_INFO[votingStore.selectedStamp].icon }}</span>
+            <div class="base-plate"></div>
+            <div class="base-relief" v-html="GUOCHAO_ICONS[votingStore.selectedStamp as keyof typeof GUOCHAO_ICONS]"></div>
+          </div>
+          
+          <!-- Impact Effects: Gold Dust / Particles -->
+          <div v-if="stampPhase === 'impact' || stampPhase === 'release'" class="impact-effects">
+            <div v-for="i in 12" :key="i" class="gold-dust"></div>
           </div>
         </div>
       </div>
@@ -188,6 +198,7 @@ function delay(ms: number): Promise<void> {
 </template>
 
 <style lang="scss" scoped>
+@use 'sass:math';
 @use 'sass:color';
 @use '../assets/styles/variables.scss' as *;
 
@@ -204,6 +215,7 @@ $ink-charcoal: #333;
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.3s ease;
+  background-color: $paper-cream;
 
   // Entrance animation
   animation: postcard-enter 0.5s ease-out backwards;
@@ -214,7 +226,7 @@ $ink-charcoal: #333;
   }
 
   &.can-stamp {
-    box-shadow: 0 4px 20px rgba($color-gold, 0.3), 0 0 0 2px $color-gold;
+    box-shadow: 0 4px 20px rgba($color-gold, 0.3), 0 0 0 2px rgba($color-gold, 0.5);
     animation: pulse-glow 1.5s ease-in-out infinite;
   }
 
@@ -264,7 +276,7 @@ $ink-charcoal: #333;
 
 .paper-texture {
   display: flex;
-  background-color: $paper-cream;
+  background-color: transparent;
   // Paper grain noise texture
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
   min-height: 160px;
@@ -406,6 +418,7 @@ $ink-charcoal: #333;
   height: 60px;
   object-fit: contain;
   border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.1);
 }
 
 .applied-stamp {
@@ -417,32 +430,6 @@ $ink-charcoal: #333;
   z-index: 2;
 }
 
-.stamp-placeholder {
-  width: 60px;
-  height: 60px;
-  border: 1.5px dashed rgba(0, 0, 0, 0.1);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 4px;
-}
-
-.stamp-label {
-  font-size: 10px;
-  color: #ccc;
-  font-weight: bold;
-  margin-bottom: 2px;
-}
-
-.placeholder-label {
-  font-size: 6px;
-  color: #ddd;
-  font-family: 'Courier New', monospace;
-  letter-spacing: 0.5px;
-}
-
 // Stamp Tool Overlay
 .stamp-tool-overlay {
   position: absolute;
@@ -451,56 +438,125 @@ $ink-charcoal: #333;
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  z-index: 10;
+  z-index: 100;
 }
 
 .stamp-tool {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 0.1s ease-out, opacity 0.15s;
+  transition: all 0.15s cubic-bezier(0.18, 0.89, 0.32, 1.28);
 }
 
 .tool-handle {
-  width: 24px;
-  height: 40px;
-  background: linear-gradient(180deg, #654321 0%, #8b4513 50%, #654321 100%);
-  border-radius: 4px 4px 2px 2px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+
+  .handle-top {
+    width: 20px;
+    height: 10px;
+    background: #4a342e;
+    border-radius: 50% / 100% 100% 0 0;
+  }
+
+  .handle-body {
+    width: 24px;
+    height: 45px;
+    background: linear-gradient(90deg, #5d4037 0%, #8d6e63 50%, #5d4037 100%);
+    border-radius: 2px 2px 4px 4px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
 }
 
 .tool-base {
-  width: 50px;
-  height: 50px;
-  background: $ink-red;
-  border-radius: 50%;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   margin-top: -2px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  mix-blend-mode: multiply; // Blend with underlying paper/ink during impact
-}
 
-.tool-icon {
-  font-size: 24px;
-  filter: brightness(0) invert(1);
+  .base-plate {
+    width: 54px;
+    height: 12px;
+    background: linear-gradient(90deg, #aa8a31 0%, #f0c239 50%, #aa8a31 100%);
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .base-relief {
+    width: 48px;
+    height: 48px;
+    margin-top: -2px;
+    background: $ink-red;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.9);
+    padding: 8px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+
+    :deep(svg) {
+      width: 100%;
+      height: 100%;
+    }
+  }
 }
 
 // Animation phases
 .phase-approach {
-  transform: scale(1.5) translateY(-30px);
+  transform: scale(1.4) translateY(-80px) rotate(-10deg);
   opacity: 0.8;
 }
 
 .phase-impact {
-  transform: scale(0.95) translateY(0);
+  transform: scale(0.9) translateY(0) rotate(0);
   opacity: 1;
 }
 
 .phase-release {
-  transform: scale(1) translateY(-50px);
+  transform: scale(1.1) translateY(-100px) rotate(5deg);
   opacity: 0;
+}
+
+// Impact Effects: Gold Dust
+.impact-effects {
+  position: absolute;
+  top: 90%;
+  left: 50%;
+  width: 100px;
+  height: 100px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gold-dust {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: $color-gold;
+  border-radius: 50%;
+  filter: blur(1px);
+  animation: dust-fly 0.6s ease-out forwards;
+
+  @for $i from 1 through 12 {
+    &:nth-child(#{$i}) {
+      $angle: $i * 30deg;
+      $dist: 40px + random(40);
+      --tx: #{math.cos($angle) * $dist};
+      --ty: #{math.sin($angle) * $dist};
+      animation-delay: random(50) * 1ms;
+    }
+  }
+}
+
+@keyframes dust-fly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
 }
 
 // Keyframes
@@ -517,17 +573,17 @@ $ink-charcoal: #333;
 
 @keyframes pulse-glow {
   0%, 100% {
-    box-shadow: 0 4px 20px rgba($color-gold, 0.3), 0 0 0 2px $color-gold;
+    box-shadow: 0 4px 20px rgba($color-gold, 0.3), 0 0 0 2px rgba($color-gold, 0.3);
   }
   50% {
-    box-shadow: 0 4px 30px rgba($color-gold, 0.5), 0 0 0 3px $color-gold;
+    box-shadow: 0 4px 30px rgba($color-gold, 0.5), 0 0 0 3px rgba($color-gold, 0.5);
   }
 }
 
 // Transition for stamp tool
 .stamp-tool-enter-active,
 .stamp-tool-leave-active {
-  transition: opacity 0.15s;
+  transition: opacity 0.2s;
 }
 
 .stamp-tool-enter-from,
