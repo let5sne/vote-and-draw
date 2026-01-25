@@ -233,6 +233,22 @@ class ParticipantService {
     }
 
     /**
+     * Get statistics including tag distribution
+     */
+    getStats(): { count: number; tagDistribution: Record<string, number> } {
+        const tagDistribution: Record<string, number> = {};
+        for (const p of this.participants.values()) {
+            for (const tag of p.tags) {
+                tagDistribution[tag] = (tagDistribution[tag] || 0) + 1;
+            }
+        }
+        return {
+            count: this.participants.size,
+            tagDistribution,
+        };
+    }
+
+    /**
      * Save participants to Redis for persistence
      */
     private async saveToRedis(): Promise<void> {

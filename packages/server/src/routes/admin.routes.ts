@@ -137,15 +137,17 @@ router.post('/participants/import', upload.single('file'), async (req, res, next
 
 /**
  * GET /api/admin/participants
- * Get all participants
+ * Get all participants with statistics
  */
 router.get('/participants', async (_req, res, next) => {
   try {
     const participants = participantService.getAll();
+    const stats = participantService.getStats();
     return res.json({
       success: true,
       data: {
         count: participants.length,
+        tagDistribution: stats.tagDistribution,
         participants,
       },
     });
