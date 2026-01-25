@@ -7,7 +7,12 @@ export const config = {
   isDev: process.env.NODE_ENV !== 'production',
 
   // CORS
-  corsOrigins: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:5173', 'http://localhost:5174'],
+  corsOrigins: process.env.CORS_ORIGINS?.split(',') || [
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://192.168.1.5:5173',
+    'http://192.168.1.5:5174',
+  ],
 
   // Redis
   redis: {
@@ -23,6 +28,9 @@ export const config = {
   // JWT (for session tokens)
   jwtSecret: process.env.JWT_SECRET || 'dev-secret-change-in-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '24h',
+
+  // Mobile client URL (for QR code generation)
+  mobileClientUrl: process.env.MOBILE_CLIENT_URL || 'http://192.168.1.5:5174',
 
   // Socket.io
   socket: {

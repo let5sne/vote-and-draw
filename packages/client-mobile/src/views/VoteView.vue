@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import { useVotingStore } from '../stores/voting';
 import { useConnectionStore } from '../stores/connection';
+import { showConfirmDialog } from 'vant';
 import VotingDock from '../components/VotingDock.vue';
 import ProgramCard from '../components/ProgramCard.vue';
 
+const router = useRouter();
 const votingStore = useVotingStore();
 const connectionStore = useConnectionStore();
 
@@ -32,6 +35,22 @@ const votingStatusMessage = computed(() => {
   return '投票进行中';
 });
 
+// Logout handler
+async function handleLogout() {
+  try {
+    await showConfirmDialog({
+      title: '退出登录',
+      message: '确定要退出登录吗？',
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+    });
+    connectionStore.logout();
+    router.replace('/');
+  } catch {
+    // User cancelled
+  }
+}
+
 onMounted(() => {
   if (!connectionStore.isConnected) {
     connectionStore.connect();
@@ -41,23 +60,32 @@ onMounted(() => {
 
 <template>
   <div class="vote-view">
-    <!-- Header -->
-    <header class="page-header">
-      <h1 class="page-title">节目投票</h1>
-      <div class="progress-ring">
-        <svg viewBox="0 0 36 36" class="circular-progress">
-          <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-          <path class="circle-progress" :stroke-dasharray="`${(votingStore.usedTickets.length / 7) * 100}, 100`"
-            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-        </svg>
-        <span class="progress-text">{{ votingStore.usedTickets.length }}/7</span>
-      </div>
-    </header>
-
-    <!-- Voting Status Bar -->
-    <div class="voting-status-bar" :class="{ active: votingStore.votingOpen }">
-      <span class="status-dot" :class="{ pulsing: votingStore.votingOpen }"></span>
-      <span class="status-text">{{ votingStatusMessage }}</span>
+    <!-- Sticky Header Container -->
+    <div class="sticky-header">
+      <!-- Header -->
+      <header class="page-header">
+        <div class="header-left">
+          <h1 class="page-title">节目投票</h1>
+          <div class="header-info">
+            <span class="user-name">{{ connectionStore.userName || '访客' }}</span>
+            <span class="info-divider">·</span>
+            <span class="status-indicator" :class="{ active: votingStore.votingOpen }">
+              <span class="status-dot" :class="{ pulsing: votingStore.votingOpen }"></span>
+              {{ votingStatusMessage }}
+            </span>
+            <span class="info-divider">·</span>
+            <span class="logout-btn" @click="handleLogout">退出</span>
+          </div>
+        </div>
+        <div class="progress-ring">
+          <svg viewBox="0 0 36 36" class="circular-progress">
+            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <path class="circle-progress" :stroke-dasharray="`${(votingStore.usedTickets.length / 7) * 100}, 100`"
+              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+          </svg>
+          <span class="progress-text">{{ votingStore.usedTickets.length }}/7</span>
+        </div>
+      </header>
     </div>
 
     <!-- Program List -->
@@ -88,6 +116,12 @@ onMounted(() => {
   padding-bottom: 120px;
 }
 
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: $z-index-sticky;
+}
+
 .page-header {
   background: $color-surface-glass;
   backdrop-filter: $backdrop-blur;
@@ -97,15 +131,70 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  position: sticky;
-  top: 0;
-  z-index: $z-index-sticky;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .page-title {
   font-size: $font-size-2xl;
   font-weight: bold;
   color: $color-text-inverse;
+}
+
+.user-name {
+  font-size: $font-size-sm;
+  color: $color-gold;
+}
+
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: $font-size-sm;
+}
+
+.info-divider {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: $color-text-secondary;
+
+  &.active {
+    color: #22c55e;
+  }
+}
+
+.logout-btn {
+  color: $color-text-muted;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.2s;
+
+  &:active {
+    background: rgba(255, 255, 255, 0.1);
+    color: $color-text-light;
+  }
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #666;
+
+  &.pulsing {
+    background: #22c55e;
+    animation: pulse-dot 1.5s ease-in-out infinite;
+  }
 }
 
 .progress-ring {
@@ -151,50 +240,9 @@ onMounted(() => {
   gap: $spacing-lg;
 }
 
-// Voting Status Bar
-.voting-status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: $spacing-sm $spacing-lg;
-  background: rgba(255, 255, 255, 0.05);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: $font-size-sm;
-  color: $color-text-secondary;
-
-  &.active {
-    background: rgba($color-gold, 0.1);
-    border-color: rgba($color-gold, 0.2);
-  }
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #666;
-
-  &.pulsing {
-    background: #22c55e;
-    animation: pulse-dot 1.5s ease-in-out infinite;
-  }
-}
-
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
   50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
-}
-
-.status-text {
-  flex: 1;
-}
-
-.late-catch-hint {
-  font-size: 10px;
-  color: $color-gold;
-  padding: 2px 8px;
-  background: rgba($color-gold, 0.15);
-  border-radius: 4px;
 }
 </style>
 

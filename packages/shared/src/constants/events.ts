@@ -34,6 +34,15 @@ export const SOCKET_EVENTS = {
   ADMIN_EMERGENCY_RESET: 'admin:emergency_reset',
   ADMIN_STATE_SYNC: 'admin:state_sync',
   ADMIN_MUSIC_CONTROL: 'admin:music_control',
+
+  // Scan login events
+  SCAN_SUBSCRIBE: 'scan:subscribe',
+  SCAN_UNSUBSCRIBE: 'scan:unsubscribe',
+  SCAN_STATUS_UPDATE: 'scan:status_update',
+
+  // QR code display control events
+  DISPLAY_SHOW_ENTRY_QR: 'display:show_entry_qr',
+  DISPLAY_HIDE_QR: 'display:hide_qr',
 } as const;
 
 export const SOCKET_ROOMS = {

@@ -32,6 +32,9 @@ export const useDisplayStore = defineStore('display', () => {
     avatar?: string;
   } | null>(null);
 
+  // QR Code display state (controlled by admin)
+  const showEntryQR = ref(false);
+
   // Computed
   const connectionStatus = computed(() => {
     if (isConnected.value) return 'connected';
@@ -131,6 +134,17 @@ export const useDisplayStore = defineStore('display', () => {
       }
     });
 
+    // QR Code display control events
+    socketInstance.on('display:show_entry_qr' as any, () => {
+      console.log('[Screen] Show entry QR code');
+      showEntryQR.value = true;
+    });
+
+    socketInstance.on('display:hide_qr' as any, () => {
+      console.log('[Screen] Hide QR code');
+      showEntryQR.value = false;
+    });
+
     socket.value = socketInstance as GalaSocket;
   }
 
@@ -169,6 +183,7 @@ export const useDisplayStore = defineStore('display', () => {
     isDrawing,
     currentPrize,
     currentWinner,
+    showEntryQR,
 
     // Computed
     connectionStatus,

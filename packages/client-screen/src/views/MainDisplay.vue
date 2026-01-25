@@ -2,8 +2,26 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useDisplayStore } from '../stores/display';
 import { BackgroundEffect } from '../pixi/BackgroundEffect';
+import QRCodeLogin from '../components/QRCodeLogin.vue';
+import EntryQRCode from '../components/EntryQRCode.vue';
 
 const displayStore = useDisplayStore();
+
+// QR Code Login (legacy - kept for direct access)
+const showQRLogin = ref(false);
+
+// Mobile URL for entry QR code
+const mobileUrl = 'http://192.168.1.5:5174';
+
+function handleLoginSuccess(data: { userId: string; userName: string; department: string; sessionToken: string }) {
+  console.log('Login success:', data);
+  showQRLogin.value = false;
+  // 可以在这里处理登录成功后的逻辑
+}
+
+function handleLoginCancel() {
+  showQRLogin.value = false;
+}
 
 // Pixi.js background
 const canvasRef = ref<HTMLCanvasElement | null>(null);
@@ -43,6 +61,21 @@ onUnmounted(() => {
   <div class="cinematic-display">
     <!-- Pixi.js Canvas Background -->
     <canvas ref="canvasRef" class="background-canvas"></canvas>
+
+    <!-- QR Code Login Modal (legacy) -->
+    <QRCodeLogin
+      v-if="showQRLogin"
+      server-url="http://192.168.1.5:3000"
+      @login-success="handleLoginSuccess"
+      @login-cancel="handleLoginCancel"
+    />
+
+    <!-- Entry QR Code Modal (controlled by admin) -->
+    <EntryQRCode
+      v-if="displayStore.showEntryQR"
+      :mobile-url="mobileUrl"
+      @close="displayStore.showEntryQR = false"
+    />
 
     <!-- Corner Decorations -->
     <div class="corner-decoration top-left"></div>

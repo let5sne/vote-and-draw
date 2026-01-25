@@ -24,6 +24,7 @@ import type {
   EmergencyResetPayload,
   MusicControlPayload,
   AdminState,
+  ScanSubscribePayload,
 } from '@gala/shared/types';
 
 export type GalaSocket = Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
@@ -126,6 +127,30 @@ function handleConnection(socket: GalaSocket): void {
 
   socket.on('admin:toggle_late_catch' as any, (data: { enabled: boolean }, callback: AckCallback<void>) => {
     handleToggleLateCatch(socket, data, callback);
+  });
+
+  // Scan login events
+  socket.on(SOCKET_EVENTS.SCAN_SUBSCRIBE as any, (data: ScanSubscribePayload) => {
+    handleScanSubscribe(socket, data);
+  });
+
+  socket.on(SOCKET_EVENTS.SCAN_UNSUBSCRIBE as any, (data: ScanSubscribePayload) => {
+    handleScanUnsubscribe(socket, data);
+  });
+
+  // QR Code display control events (admin -> screen)
+  socket.on('display:show_entry_qr' as any, () => {
+    if (socket.data.role === 'admin') {
+      logger.info('Admin requested to show entry QR code');
+      io.to(SOCKET_ROOMS.SCREEN_DISPLAY).emit('display:show_entry_qr' as any);
+    }
+  });
+
+  socket.on('display:hide_qr' as any, () => {
+    if (socket.data.role === 'admin') {
+      logger.info('Admin requested to hide QR code');
+      io.to(SOCKET_ROOMS.SCREEN_DISPLAY).emit('display:hide_qr' as any);
+    }
   });
 
   // Disconnect handler
@@ -590,7 +615,32 @@ async function handleToggleLateCatch(
     io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, adminService.getState());
     callback({ success: true });
   } else {
-    callback({ success: false, message: result.message });
+    callback({ success: false, message: 'Failed to toggle late catch' });
   }
+}
+
+// ============================================================================
+// Scan Login Event Handlers
+// ============================================================================
+
+/**
+ * Handle scan subscribe - PC client subscribes to scan status updates
+ */
+function handleScanSubscribe(socket: GalaSocket, data: ScanSubscribePayload): void {
+  const { scanToken } = data;
+  // Join a room specific to this scan token for targeted updates
+  const roomName = `scan:${scanToken}`;
+  socket.join(roomName);
+  logger.info({ socketId: socket.id, scanToken }, 'Socket subscribed to scan updates');
+}
+
+/**
+ * Handle scan unsubscribe - PC client unsubscribes from scan status updates
+ */
+function handleScanUnsubscribe(socket: GalaSocket, data: ScanSubscribePayload): void {
+  const { scanToken } = data;
+  const roomName = `scan:${scanToken}`;
+  socket.leave(roomName);
+  logger.info({ socketId: socket.id, scanToken }, 'Socket unsubscribed from scan updates');
 }
 

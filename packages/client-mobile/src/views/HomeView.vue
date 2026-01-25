@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useConnectionStore } from '../stores/connection';
 import { showToast } from 'vant';
@@ -10,6 +10,14 @@ const connectionStore = useConnectionStore();
 const userName = ref('');
 const userDept = ref('技术部');
 const isLoading = ref(false);
+
+// Check if already logged in
+onMounted(() => {
+  if (connectionStore.userId && connectionStore.userName && connectionStore.userName !== '访客') {
+    // Already logged in, redirect to vote page
+    router.replace('/vote');
+  }
+});
 
 async function handleEnter() {
   if (!userName.value.trim()) {

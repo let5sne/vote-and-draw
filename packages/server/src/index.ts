@@ -34,10 +34,11 @@ async function main(): Promise<void> {
     logger.info('Initializing Socket.io...');
     await initializeSocket(httpServer);
 
-    // Start server
-    httpServer.listen(config.port, () => {
+    // Start server - listen on all interfaces for LAN access
+    httpServer.listen(config.port, '0.0.0.0', () => {
       logger.info({ port: config.port, env: config.nodeEnv }, 'Server started');
       logger.info(`Health check: http://localhost:${config.port}/health`);
+      logger.info(`LAN access: http://192.168.1.5:${config.port}`);
     });
 
     // Graceful shutdown

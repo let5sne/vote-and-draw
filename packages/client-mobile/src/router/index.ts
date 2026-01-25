@@ -23,6 +23,11 @@ const router = createRouter({
       name: 'profile',
       component: () => import('../views/ProfileView.vue'),
     },
+    {
+      path: '/scan-login',
+      name: 'scan-login',
+      component: () => import('../views/ScanLoginView.vue'),
+    },
   ],
 });
 

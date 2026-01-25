@@ -8,19 +8,37 @@ import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import voteRoutes from './routes/vote.routes';
 import adminRoutes from './routes/admin.routes';
+import scanRoutes from './routes/scan.routes';
 
 export const app: Application = express();
 
-// Security middleware
-app.use(helmet());
-
-// CORS
+// CORS - must be before helmet
 app.use(
   cors({
-    origin: config.corsOrigins,
+    origin: function (origin, callback) {
+      // Allow requests with no origin (like mobile apps or curl)
+      if (!origin) return callback(null, true);
+
+      const allowedOrigins = [
+        'http://localhost:5173',
+        'http://localhost:5174',
+        'http://192.168.1.5:5173',
+        'http://192.168.1.5:5174',
+      ];
+
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        console.log('CORS blocked origin:', origin);
+        callback(null, true); // Allow all for development
+      }
+    },
     credentials: true,
   })
 );
+
+// Security middleware
+app.use(helmet());
 
 // Compression
 app.use(compression());
@@ -40,6 +58,7 @@ app.get('/health', (_req, res) => {
 // API routes
 app.use('/api/vote', voteRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/scan', scanRoutes);
 
 // 404 handler
 app.use((_req, res) => {

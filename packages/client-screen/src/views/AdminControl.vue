@@ -243,6 +243,21 @@ function playFanfare() {
   admin.controlMusic('play', 'fanfare');
 }
 
+// QR Code display control
+function showEntryQR() {
+  const socket = admin.getSocket();
+  if (socket) {
+    socket.emit('display:show_entry_qr' as any, {});
+  }
+}
+
+function hideQR() {
+  const socket = admin.getSocket();
+  if (socket) {
+    socket.emit('display:hide_qr' as any, );
+  }
+}
+
 // Computed helpers
 const currentPrizeConfig = computed(() => {
   // 优先使用从服务器加载的配置
@@ -662,6 +677,19 @@ onMounted(() => {
                 @click="setPhase('RESULTS')"
               >
                 结果展示
+              </button>
+            </div>
+          </div>
+
+          <!-- QR Code Display Control -->
+          <div class="control-group">
+            <h4>大屏二维码</h4>
+            <div class="button-group">
+              <button class="ctrl-btn primary" @click="showEntryQR">
+                显示入场二维码
+              </button>
+              <button class="ctrl-btn outline" @click="hideQR">
+                隐藏二维码
               </button>
             </div>
           </div>
