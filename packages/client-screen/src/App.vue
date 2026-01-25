@@ -7,6 +7,7 @@ const router = useRouter();
 const route = useRoute();
 const displayStore = useDisplayStore();
 const isFullscreen = ref(false);
+const audioUnlocked = ref(false);
 
 // Mode to route mapping
 const modeRoutes: Record<string, string> = {
@@ -15,6 +16,20 @@ const modeRoutes: Record<string, string> = {
   'draw': '/screen/draw',
   'results': '/screen/results',
 };
+
+// Unlock audio playback (required by browser autoplay policy)
+function unlockAudio() {
+  // Create and play a silent audio to unlock
+  const silentAudio = new Audio('data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRwmHAAAAAAD/+1DEAAAGAAGn9AAAIgAANP8AAABM');
+  silentAudio.play().then(() => {
+    audioUnlocked.value = true;
+    console.log('[App] Audio unlocked');
+  }).catch(() => {
+    // Still mark as unlocked - user interaction happened
+    audioUnlocked.value = true;
+    console.log('[App] Audio unlock attempted');
+  });
+}
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
@@ -58,6 +73,14 @@ onUnmounted(() => {
 
 <template>
   <div class="screen-app" @dblclick="toggleFullscreen">
+    <!-- Audio unlock overlay -->
+    <div v-if="!audioUnlocked" class="audio-unlock-overlay" @click="unlockAudio">
+      <div class="unlock-content">
+        <div class="unlock-icon">🔊</div>
+        <div class="unlock-text">点击屏幕启用音频</div>
+      </div>
+    </div>
+
     <router-view />
 
     <!-- Fullscreen hint -->
@@ -134,5 +157,32 @@ onUnmounted(() => {
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
+}
+
+.audio-unlock-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  cursor: pointer;
+}
+
+.unlock-content {
+  text-align: center;
+  color: white;
+}
+
+.unlock-icon {
+  font-size: 64px;
+  margin-bottom: 20px;
+  animation: pulse 2s infinite;
+}
+
+.unlock-text {
+  font-size: 24px;
+  color: rgba(255, 255, 255, 0.8);
 }
 </style>
