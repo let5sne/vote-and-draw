@@ -145,8 +145,14 @@ function handleConnection(socket: GalaSocket): void {
 async function handleJoin(
   socket: GalaSocket,
   data: JoinPayload,
-  callback: AckCallback<ConnectionAckPayload>
+  callback?: AckCallback<ConnectionAckPayload>
 ): Promise<void> {
+  const safeCallback = (response: any) => {
+    if (typeof callback === 'function') {
+      callback(response);
+    }
+  };
+
   try {
     const { userId, userName, role, department } = data;
 
@@ -178,7 +184,7 @@ async function handleJoin(
     const userCount = await getUserCount();
     io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.CONNECTION_USERS_COUNT as any, userCount);
 
-    callback({
+    safeCallback({
       success: true,
       data: {
         sessionId: socket.id,
@@ -188,7 +194,7 @@ async function handleJoin(
     });
   } catch (error) {
     logger.error({ socketId: socket.id, error }, 'Join error');
-    callback({
+    safeCallback({
       success: false,
       error: 'INTERNAL_ERROR',
       message: 'Failed to join',
@@ -203,12 +209,19 @@ async function handleJoin(
 async function handleVoteSubmit(
   socket: GalaSocket,
   data: VoteSubmitPayload,
-  callback: AckCallback<{ newCount: number }>
+  callback?: AckCallback<{ newCount: number }>
 ): Promise<void> {
+  // Safe callback wrapper - handles cases where client doesn't provide acknowledge
+  const safeCallback = (response: any) => {
+    if (typeof callback === 'function') {
+      callback(response);
+    }
+  };
+
   const userId = socket.data.userId;
 
   if (!userId) {
-    callback({
+    safeCallback({
       success: false,
       error: 'UNAUTHORIZED',
       message: 'Not authenticated',
@@ -219,7 +232,7 @@ async function handleVoteSubmit(
   // Check if voting is open
   const votingStatus = adminService.getVotingStatus();
   if (!votingStatus.isOpen) {
-    callback({
+    safeCallback({
       success: false,
       error: 'VOTING_CLOSED',
       message: votingStatus.reason,
@@ -241,7 +254,7 @@ async function handleVoteSubmit(
       );
 
       if (!result.success) {
-        callback({
+        safeCallback({
           success: false,
           error: result.error as any,
           message: result.message,
@@ -266,7 +279,7 @@ async function handleVoteSubmit(
         stamp: stampResult.stamp, // Pass the stamp info for animation
       });
 
-      callback({
+      safeCallback({
         success: true,
         data: {
           newCount: result.new_count!,
@@ -282,7 +295,7 @@ async function handleVoteSubmit(
       );
 
       if (!result.success) {
-        callback({
+        safeCallback({
           success: false,
           error: result.error as any,
           message: result.message,
@@ -307,7 +320,7 @@ async function handleVoteSubmit(
         stamp: stampResult.stamp, // Include stamp for big screen
       });
 
-      callback({
+      safeCallback({
         success: true,
         data: {
           newCount: result.new_count!,
@@ -316,7 +329,7 @@ async function handleVoteSubmit(
     }
   } catch (error) {
     logger.error({ socketId: socket.id, userId, error }, 'Vote submit error');
-    callback({
+    safeCallback({
       success: false,
       error: 'INTERNAL_ERROR',
       message: 'Failed to submit vote',

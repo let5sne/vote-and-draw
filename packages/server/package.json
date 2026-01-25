@@ -13,7 +13,11 @@
     "db:push": "prisma db push",
     "db:seed": "tsx src/scripts/seed.ts",
     "test": "vitest",
-    "test:load": "echo 'Load tests not configured yet'"
+    "test:load": "artillery run load-test/vote-load-test.yaml -e standard",
+    "test:load:smoke": "artillery run load-test/vote-load-test.yaml -e smoke",
+    "test:load:peak": "artillery run load-test/vote-load-test.yaml -e peak",
+    "test:load:stress": "artillery run load-test/vote-load-test.yaml -e stress",
+    "test:load:report": "artillery run load-test/vote-load-test.yaml -e standard --output load-test/report.json && artillery report load-test/report.json"
   },
   "dependencies": {
     "@gala/shared": "workspace:*",
@@ -40,7 +44,9 @@
     "@types/express": "^5.0.0",
     "@types/multer": "^2.0.0",
     "@types/uuid": "^11.0.0",
+    "artillery": "^2.0.28",
     "prisma": "^6.2.1",
+    "socket.io-client": "^4.8.1",
     "tsup": "^8.3.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
