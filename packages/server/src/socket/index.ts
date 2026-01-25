@@ -57,6 +57,12 @@ export async function initializeSocket(httpServer: HttpServer): Promise<GalaServ
   // Initialize admin service
   await adminService.initialize();
 
+  // Listen for admin state changes (e.g., from setTimeout callbacks)
+  adminService.on('stateChange', (state) => {
+    logger.info('Admin state changed, broadcasting to all clients');
+    io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, state);
+  });
+
   // Connection handler
   io.on('connection', handleConnection);
 
