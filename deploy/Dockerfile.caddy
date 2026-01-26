@@ -2,9 +2,17 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-RUN npm install -g pnpm
+# Build arguments for environment variables
+ARG VITE_SOCKET_URL
+ARG VITE_API_URL
+ARG VITE_MOBILE_URL
 
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+# Install pnpm and configure registry
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm install -g pnpm && \
+    pnpm config set registry https://registry.npmmirror.com
+
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/shared ./packages/shared
 COPY packages/client-screen ./packages/client-screen
 COPY packages/client-mobile ./packages/client-mobile

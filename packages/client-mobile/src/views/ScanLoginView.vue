@@ -263,7 +263,7 @@ async function handleSubmit() {
 .footer {
   text-align: center;
   padding: 16px;
-  color: $color-text-muted;
+  color: #999;
   font-size: 12px;
 }
 </style>

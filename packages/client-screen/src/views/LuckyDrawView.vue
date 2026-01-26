@@ -25,7 +25,7 @@ const participantCount = ref(0);
 let previousSubPhase: string | null = null;
 
 // Prize configuration - 从服务器加载
-const prizes = ref<Array<{ level: string; name: string; winnerCount: number; poolTag?: string }>>([]);
+const prizes = ref<Array<{ level: string; name: string; winnerCount: number; poolTag?: string; round?: number }>>([]);
 
 // 从 API 获取奖项配置
 async function fetchPrizes() {

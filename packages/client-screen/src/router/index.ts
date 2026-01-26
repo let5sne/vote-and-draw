@@ -22,7 +22,7 @@ function generateToken(code: string): string {
 export { ADMIN_TOKEN_KEY, ADMIN_ACCESS_CODE, generateToken };
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory('/screen/'),
   routes: [
     // ============================================
     // Big Screen Display Routes (LED PC)

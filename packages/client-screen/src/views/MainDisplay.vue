@@ -10,8 +10,8 @@ const displayStore = useDisplayStore();
 // QR Code Login (legacy - kept for direct access)
 const showQRLogin = ref(false);
 
-// Mobile URL for entry QR code
-const mobileUrl = 'http://192.168.1.5:5174';
+// Mobile URL for entry QR code - use environment variable or fallback to current origin
+const mobileUrl = import.meta.env.VITE_MOBILE_URL || window.location.origin;
 
 function handleLoginSuccess(data: { userId: string; userName: string; department: string; sessionToken: string }) {
   console.log('Login success:', data);

@@ -173,7 +173,7 @@ onMounted(() => {
 }
 
 .logout-btn {
-  color: $color-text-muted;
+  color: #999;
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
@@ -181,7 +181,7 @@ onMounted(() => {
 
   &:active {
     background: rgba(255, 255, 255, 0.1);
-    color: $color-text-light;
+    color: #fff;
   }
 }
 

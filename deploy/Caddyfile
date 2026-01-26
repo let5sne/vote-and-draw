@@ -1,17 +1,10 @@
 {
-    email your-email@example.com
+    email let5sne@gmail.com
 }
 
-your-domain.com {
-    # Mobile client (default)
-    handle {
-        root * /srv/mobile
-        try_files {path} /index.html
-        file_server
-    }
-
-    # Screen client
-    handle /screen/* {
+2026.cptp.let5see.xyz {
+    # Screen client (must be before mobile to match first)
+    handle /screen* {
         root * /srv/screen
         uri strip_prefix /screen
         try_files {path} /index.html
@@ -26,6 +19,13 @@ your-domain.com {
     # WebSocket proxy
     handle /socket.io/* {
         reverse_proxy server:3000
+    }
+
+    # Mobile client (default, matches everything else)
+    handle {
+        root * /srv/mobile
+        try_files {path} /index.html
+        file_server
     }
 
     # Gzip compression
