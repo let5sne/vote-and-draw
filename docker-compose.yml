@@ -19,7 +19,8 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - REDIS_URL=redis://redis:6379
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
     depends_on:
       - redis
@@ -30,6 +31,10 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile.caddy
+      args:
+        - VITE_SOCKET_URL=${VITE_SOCKET_URL:-}
+        - VITE_API_URL=${VITE_API_URL:-}
+        - VITE_MOBILE_URL=${VITE_MOBILE_URL:-}
     container_name: gala-caddy
     restart: unless-stopped
     ports:

@@ -19,9 +19,9 @@ let audioPlayer: HTMLAudioElement | null = null;
 
 // Audio file paths - place audio files in public/audio/
 const AUDIO_TRACKS: Record<string, string> = {
-  bgm: '/audio/bgm.mp3',
-  lottery: '/audio/lottery.mp3',
-  fanfare: '/audio/fanfare.mp3',
+  bgm: '/screen/audio/bgm.mp3',
+  lottery: '/screen/audio/lottery.mp3',
+  fanfare: '/screen/audio/fanfare.mp3',
 };
 
 export const useDisplayStore = defineStore('display', () => {

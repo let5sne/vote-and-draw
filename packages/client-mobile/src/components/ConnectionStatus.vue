@@ -66,7 +66,7 @@ const statusText = computed(() => {
   }
 
   .latency {
-    color: $color-text-muted;
+    color: #999;
     font-size: $font-size-xs;
   }
 

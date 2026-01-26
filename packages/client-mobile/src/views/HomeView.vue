@@ -289,7 +289,7 @@ async function handleEnter() {
 .footer {
   text-align: center;
   padding: $spacing-md;
-  color: $color-text-muted;
+  color: #999;
   font-size: $font-size-xs;
 }
 </style>

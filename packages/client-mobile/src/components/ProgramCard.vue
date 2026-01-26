@@ -162,7 +162,7 @@ function delay(ms: number): Promise<void> {
           <Postmark
             v-if="hasStamp && stampInfo"
             :award-name="stampInfo.name"
-            :award-icon-key="stampedWith"
+            :award-icon-key="stampedWith!"
             :user-name="connectionStore.userName || ''"
             color="gold"
             class="applied-stamp"
