@@ -3,6 +3,7 @@ import multer from 'multer';
 import { participantService } from '../services/participant.service';
 import { prizeConfigService } from '../services/prize-config.service';
 import { programConfigService } from '../services/program-config.service';
+import { adminService } from '../services/admin.service';
 
 const router: IRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -199,6 +200,96 @@ router.get('/participants', async (_req, res, next) => {
         participants,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/admin/lottery/results
+ * Get all lottery results from database
+ */
+router.get('/lottery/results', async (_req, res, next) => {
+  try {
+    const results = await adminService.getLotteryResults();
+    return res.json({
+      success: true,
+      data: results,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * DELETE /api/admin/lottery/history
+ * Clear all lottery history (requires confirmation code)
+ */
+router.delete('/lottery/history', async (req, res, next) => {
+  try {
+    const { confirmCode } = req.body;
+    const result = await adminService.clearLotteryHistory(confirmCode);
+    if (result.success) {
+      return res.json({
+        success: true,
+        message: result.message,
+        data: result.cleared,
+      });
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: result.message,
+      });
+    }
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/admin/lottery/redraw
+ * Redraw current round - clears current round winners and allows re-drawing
+ */
+router.post('/lottery/redraw', async (_req, res, next) => {
+  try {
+    const result = await adminService.redrawCurrentRound();
+    if (result.success) {
+      return res.json({
+        success: true,
+        message: result.message,
+      });
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: result.message,
+      });
+    }
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/admin/cleanup
+ * Advanced data cleanup with granular control
+ * Body: { lottery?: { redis?: boolean; mysql?: boolean }, voting?: { redis?: boolean; mysql?: boolean }, confirmCode: string }
+ */
+router.post('/cleanup', async (req, res, next) => {
+  try {
+    const { lottery, voting, confirmCode } = req.body;
+    const result = await adminService.advancedCleanup({ lottery, voting }, confirmCode);
+    if (result.success) {
+      return res.json({
+        success: true,
+        message: result.message,
+        data: result.results,
+      });
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: result.message,
+      });
+    }
   } catch (error) {
     next(error);
   }
