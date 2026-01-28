@@ -5,6 +5,7 @@ import { EventEmitter } from 'events';
 import { redis } from '../config/redis';
 import { logger } from '../utils/logger';
 import { prizeConfigService } from './prize-config.service';
+import { programConfigService } from './program-config.service';
 import { participantService } from './participant.service';
 import type {
   AdminState,
@@ -18,7 +19,7 @@ import type {
   VotingProgram,
   VoteStamp,
 } from '@gala/shared/types';
-import { INITIAL_ADMIN_STATE, PRIZE_CONFIG, DEFAULT_PROGRAMS } from '@gala/shared/types';
+import { INITIAL_ADMIN_STATE, PRIZE_CONFIG } from '@gala/shared/types';
 
 const ADMIN_STATE_KEY = 'gala:admin:state';
 
@@ -45,10 +46,10 @@ class AdminService extends EventEmitter {
           voting: {
             ...INITIAL_ADMIN_STATE.voting,
             ...parsed.voting,
-            // Ensure programs always has default values
+            // Ensure programs always has default values from config service
             programs: parsed.voting?.programs?.length > 0
               ? parsed.voting.programs
-              : DEFAULT_PROGRAMS,
+              : programConfigService.getVotingPrograms(),
           },
           lottery: {
             ...INITIAL_ADMIN_STATE.lottery,
@@ -502,7 +503,7 @@ class AdminService extends EventEmitter {
       if (scope === 'all' || scope === 'voting') {
         this.state.voting = {
           ...INITIAL_ADMIN_STATE.voting,
-          programs: DEFAULT_PROGRAMS.map(p => ({ ...p, votes: 0, stamps: [] })),
+          programs: programConfigService.getVotingPrograms(),
         };
         // Clear voting data in Redis
         await redis.del('gala:votes:*');

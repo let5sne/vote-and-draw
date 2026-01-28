@@ -2,6 +2,7 @@ import { Router, IRouter } from 'express';
 import multer from 'multer';
 import { participantService } from '../services/participant.service';
 import { prizeConfigService } from '../services/prize-config.service';
+import { programConfigService } from '../services/program-config.service';
 
 const router: IRouter = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -67,6 +68,53 @@ router.put('/prizes', async (req, res, next) => {
     return res.json({
       success: true,
       data: prizeConfigService.getFullConfig(),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/admin/programs
+ * Get program configuration
+ */
+router.get('/programs', async (_req, res, next) => {
+  try {
+    const config = programConfigService.getFullConfig();
+    return res.json({
+      success: true,
+      data: config,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * PUT /api/admin/programs
+ * Update program configuration
+ */
+router.put('/programs', async (req, res, next) => {
+  try {
+    const { programs, settings } = req.body;
+
+    if (programs) {
+      const result = await programConfigService.updatePrograms(programs);
+      if (!result.success) {
+        return res.status(400).json({ success: false, error: result.error });
+      }
+    }
+
+    if (settings) {
+      const result = await programConfigService.updateSettings(settings);
+      if (!result.success) {
+        return res.status(400).json({ success: false, error: result.error });
+      }
+    }
+
+    return res.json({
+      success: true,
+      data: programConfigService.getFullConfig(),
     });
   } catch (error) {
     next(error);

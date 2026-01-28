@@ -6,6 +6,7 @@ import { initializeSocket } from './socket';
 import { loadLuaScripts } from './services/vote.service';
 import { loadVotingScripts } from './services/voting.engine';
 import { prizeConfigService } from './services/prize-config.service';
+import { programConfigService } from './services/program-config.service';
 import { participantService } from './services/participant.service';
 
 async function main(): Promise<void> {
@@ -22,6 +23,10 @@ async function main(): Promise<void> {
     // Load prize configuration
     logger.info('Loading prize configuration...');
     await prizeConfigService.load();
+
+    // Load program configuration
+    logger.info('Loading program configuration...');
+    await programConfigService.load();
 
     // Restore participants from Redis
     logger.info('Restoring participants from Redis...');
