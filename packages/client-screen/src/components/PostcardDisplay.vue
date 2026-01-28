@@ -1,18 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { VotingProgram, VoteStamp } from '@gala/shared/types';
+import type { VotingProgram, VoteStamp, AwardConfig } from '@gala/shared/types';
 import Postmark from './Postmark.vue';
-
-// 票据类型名称映射
-const TICKET_TYPE_NAMES: Record<string, string> = {
-  creative: '最佳创意',
-  visual: '最佳视觉',
-  atmosphere: '最佳氛围',
-  performance: '最佳表演',
-  teamwork: '最佳团队',
-  popularity: '最受欢迎',
-  potential: '最具潜力',
-};
 
 interface Props {
   program: VotingProgram;
@@ -24,6 +13,7 @@ interface Props {
   rotateZ?: number;    // 3D 旋转 Z
   z?: number;         // 3D 位移 Z
   index?: number;      // 传入索引用于生成邮编
+  awards?: AwardConfig[]; // 奖项配置
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -76,6 +66,15 @@ function getStampColor(ticketType: string): string {
     'audience_favorite': '#d4af37',
   };
   return colors[ticketType] || '#e8313f';
+}
+
+// 从 awards 配置中查找奖项名称
+function getAwardName(type: string): string {
+  if (!props.awards || props.awards.length === 0) {
+    return type;
+  }
+  const award = props.awards.find(a => a.id === type);
+  return award?.name || type;
 }
 </script>
 
@@ -158,7 +157,7 @@ function getStampColor(ticketType: string): string {
           :style="getStampStyle(stamp)"
         >
           <Postmark
-            :award-name="TICKET_TYPE_NAMES[stamp.ticketType] || stamp.ticketType"
+            :award-name="getAwardName(stamp.ticketType)"
             :user-name="stamp.userName"
             color="red"
           />

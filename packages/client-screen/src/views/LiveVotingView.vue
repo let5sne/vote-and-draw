@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useDisplayStore } from '../stores/display';
 import PostcardGrid from '../components/PostcardGrid.vue';
-import type { VotingProgram, AdminState } from '@gala/shared/types';
+import type { VotingProgram, AdminState, AwardConfig } from '@gala/shared/types';
 import { SOCKET_EVENTS } from '@gala/shared/constants';
 
 const router = useRouter();
@@ -11,6 +11,7 @@ const displayStore = useDisplayStore();
 
 // 节目列表
 const programs = ref<VotingProgram[]>([]);
+const awards = ref<AwardConfig[]>([]);
 const votingOpen = ref(false);
 const totalVotes = ref(0);
 
@@ -29,6 +30,7 @@ function goBack() {
 // 处理状态同步
 function handleStateSync(state: AdminState) {
   programs.value = state.voting.programs;
+  awards.value = state.voting.awards || [];
   votingOpen.value = state.voting.subPhase === 'OPEN';
   totalVotes.value = state.voting.totalVotes;
 }
@@ -101,6 +103,7 @@ onUnmounted(() => {
       <PostcardGrid
         ref="gridRef"
         :programs="programs"
+        :awards="awards"
         :columns="4"
         :rows="2"
       />

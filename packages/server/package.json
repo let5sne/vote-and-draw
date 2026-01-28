@@ -17,6 +17,8 @@
     "test:load:smoke": "artillery run load-test/vote-load-test.yaml -e smoke",
     "test:load:peak": "artillery run load-test/vote-load-test.yaml -e peak",
     "test:load:stress": "artillery run load-test/vote-load-test.yaml -e stress",
+    "test:load:gala": "artillery run load-test/vote-load-test.yaml -e gala",
+    "test:load:live": "artillery run load-test/vote-real-scenario.yaml -e live",
     "test:load:report": "artillery run load-test/vote-load-test.yaml -e standard --output load-test/report.json && artillery report load-test/report.json"
   },
   "dependencies": {

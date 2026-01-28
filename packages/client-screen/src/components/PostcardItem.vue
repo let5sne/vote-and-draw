@@ -1,19 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { VoteStamp } from '@gala/shared/types';
+import type { VoteStamp, AwardConfig } from '@gala/shared/types';
 import stampImage from '../assets/images/stamp-horse-2026.png';
 import Postmark from './Postmark.vue';
-
-// 票据类型名称映射
-const TICKET_TYPE_NAMES: Record<string, string> = {
-  creative: '最佳创意',
-  visual: '最佳视觉',
-  atmosphere: '最佳氛围',
-  performance: '最佳表演',
-  teamwork: '最佳团队',
-  popularity: '最受欢迎',
-  potential: '最具潜力',
-};
 
 export interface Props {
   id: string;
@@ -24,6 +13,7 @@ export interface Props {
   order: number;
   votes: number;
   stamps?: VoteStamp[];
+  awards?: AwardConfig[]; // 奖项配置（从后端获取）
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -72,19 +62,14 @@ function getStampStyle(stamp: VoteStamp) {
 // Stamp target ref for particle animation
 const stampTargetRef = ref<HTMLElement | null>(null);
 
-// Award name mapping for stamps
-const awardNames: Record<string, string> = {
-  creative: '最佳创意奖',
-  visual: '最佳视觉奖',
-  atmosphere: '最佳气氛奖',
-  performance: '最佳表演奖',
-  teamwork: '最佳团队奖',
-  popularity: '最受欢迎奖',
-  potential: '最具潜力奖',
-};
-
+// 从 awards 配置中查找奖项名称
 function getAwardName(type: string) {
-  return awardNames[type] || '优秀节目奖';
+  if (!props.awards || props.awards.length === 0) {
+    // 如果没有 awards 配置，返回票种ID本身
+    return type;
+  }
+  const award = props.awards.find(a => a.id === type);
+  return award?.name || type;
 }
 
 defineExpose({

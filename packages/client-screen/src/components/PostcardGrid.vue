@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import PostcardItem from './PostcardItem.vue';
-import type { VotingProgram } from '@gala/shared/types';
+import type { VotingProgram, AwardConfig } from '@gala/shared/types';
 
 export interface Props {
   programs: VotingProgram[];
+  awards?: AwardConfig[];
   columns?: number;
   rows?: number;
 }
@@ -65,6 +66,7 @@ defineExpose({
       :order="program.order"
       :votes="program.votes"
       :stamps="program.stamps"
+      :awards="awards"
       class="grid-item"
     />
 

@@ -334,24 +334,14 @@ const lotteryPhaseLabel = computed(() => {
   }
 });
 
-// Award type labels
-const awardLabels: Record<string, string> = {
-  creative: '最佳创意奖',
-  visual: '最佳视觉奖',
-  atmosphere: '最佳气氛奖',
-  performance: '最佳表演奖',
-  teamwork: '最佳团队奖',
-  popularity: '最受欢迎奖',
-  potential: '最具潜力奖',
-};
-
 // Compute award statistics grouped by award type
 const awardStats = computed(() => {
   const stats: Record<string, Array<{ programName: string; teamName: string; votes: number; programId: string }>> = {};
   
-  // Initialize all award types
-  Object.keys(awardLabels).forEach(type => {
-    stats[type] = [];
+  // Initialize all award types from admin.awards
+  const awards = admin.awards || [];
+  awards.forEach((award: any) => {
+    stats[award.id] = [];
   });
   
   // Aggregate stamps by award type

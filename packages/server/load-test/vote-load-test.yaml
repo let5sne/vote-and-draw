@@ -11,17 +11,19 @@
 # ============================================================================
 
 config:
-  target: "http://localhost:3000"
+  target: "http://127.0.0.1:3000"
 
   # 性能阈值
   ensure:
     p95: 500
     maxErrorRate: 1
 
-  # Socket.IO 配置
+  # Socket.IO 配置 - 强制使用 WebSocket 避免高并发下 HTTP 连接限制
   socketio:
-    transports: ["websocket"]
+    transports: ["websocket"]  # 只使用 WebSocket，禁用 polling
     path: "/socket.io"
+    extraHeaders:
+      Origin: "http://localhost:5174"
 
   # 默认 phases (被环境配置覆盖)
   phases:
@@ -31,13 +33,13 @@ config:
   # 环境变量
   variables:
     programIds:
-      - "program_1"
-      - "program_2"
-      - "program_3"
-      - "program_4"
-      - "program_5"
-      - "program_6"
-      - "program_7"
+      - "p1"
+      - "p2"
+      - "p3"
+      - "p4"
+      - "p5"
+      - "p6"
+      - "p7"
     ticketTypes:
       - "creative"
       - "visual"
@@ -54,7 +56,7 @@ config:
   environments:
     # 冒烟测试 - 快速验证 (10秒, 5并发)
     smoke:
-      target: "http://localhost:3000"
+      target: "http://127.0.0.1:3000"
       phases:
         - name: "冒烟测试"
           duration: 10
@@ -62,7 +64,7 @@ config:
 
     # 标准测试 - 正常负载 (30秒, 30并发)
     standard:
-      target: "http://localhost:3000"
+      target: "http://127.0.0.1:3000"
       phases:
         - name: "预热"
           duration: 5
@@ -76,7 +78,7 @@ config:
 
     # 峰值测试 - 投票开始瞬间 (80并发)
     peak:
-      target: "http://localhost:3000"
+      target: "http://127.0.0.1:3000"
       phases:
         - name: "预热"
           duration: 3
@@ -94,7 +96,7 @@ config:
 
     # 压力测试 - 1.5倍余量 (120并发)
     stress:
-      target: "http://localhost:3000"
+      target: "http://127.0.0.1:3000"
       phases:
         - name: "预热"
           duration: 5
@@ -110,17 +112,34 @@ config:
           duration: 5
           arrivalRate: 20
 
+    # 现场模拟 - 100人年会场景（分散入场，更真实）
+    gala:
+      target: "http://127.0.0.1:3000"
+      phases:
+        - name: "陆续入场 (10秒)"
+          duration: 10
+          arrivalRate: 5
+          rampTo: 30      # 10秒内从5人/秒增加到30人/秒
+        - name: "投票高峰期 (60秒)"
+          duration: 60
+          arrivalRate: 15  # 持续15人/秒，模拟持续投票
+        - name: "结束离场 (10秒)"
+          duration: 10
+          arrivalRate: 5
+
 # ============================================================================
 # 测试场景定义
 # ============================================================================
 
 scenarios:
-  # 场景 1: 完整投票流程 (权重70%)
+  # 场景 1: 完整投票流程 (权重70%) - 模拟正常用户入场、投票、停留
   - name: "完整投票流程"
     weight: 7
     engine: socketio
     flow:
       - function: "generateUserId"
+      - function: "randomEntryDelay"
+      - think: "{{ entryDelay }}"  # 随机 0.1-3 秒后连接，模拟分散入场
       - emit:
           channel: "connection:join"
           data:
@@ -138,16 +157,19 @@ scenarios:
                 candidateId: "{{ selectedProgram }}"
                 category: "{{ selectedTicket }}"
                 localId: "{{ $uuid }}"
-          - think: 0.3
+          - function: "randomVoteDelay"
+          - think: "{{ voteDelay }}"  # 随机 0.2-0.8 秒投票间隔
         count: 5
-      - think: 1
+      - think: 2  # 投票后停留 2 秒
 
-  # 场景 2: 快速连投 (权重20%)
+  # 场景 2: 快速连投 (权重20%) - 模拟积极投票用户
   - name: "快速连投压力"
     weight: 2
     engine: socketio
     flow:
       - function: "generateUserId"
+      - function: "randomEntryDelay"
+      - think: "{{ entryDelay }}"  # 随机 0.1-3 秒后连接
       - emit:
           channel: "connection:join"
           data:
@@ -164,16 +186,18 @@ scenarios:
                 candidateId: "{{ selectedProgram }}"
                 category: "{{ selectedTicket }}"
                 localId: "{{ $uuid }}"
-          - think: 0.1
+          - think: 0.15
         count: 7
-      - think: 0.5
+      - think: 1
 
-  # 场景 3: 观望用户 (权重10%)
+  # 场景 3: 观望用户 (权重10%) - 只连接不投票或很少投票
   - name: "观望用户"
     weight: 1
     engine: socketio
     flow:
       - function: "generateUserId"
+      - function: "randomLateEntryDelay"
+      - think: "{{ entryDelay }}"  # 随机 0-5 秒后连接
       - emit:
           channel: "connection:join"
           data:
@@ -181,4 +205,4 @@ scenarios:
             userName: "观望用户-{{ userId }}"
             role: "user"
             department: "观望组"
-      - think: 5
+      - think: 8  # 长时间停留

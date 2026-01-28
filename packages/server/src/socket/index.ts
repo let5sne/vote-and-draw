@@ -41,9 +41,15 @@ export async function initializeSocket(httpServer: HttpServer): Promise<GalaServ
       origin: config.corsOrigins,
       credentials: true,
     },
+    // 高并发优化配置
     pingTimeout: config.socket.pingTimeout,
     pingInterval: config.socket.pingInterval,
     maxHttpBufferSize: config.socket.maxHttpBufferSize,
+    connectTimeout: 45000,        // 连接超时 45 秒
+    perMessageDeflate: false,     // 禁用压缩，减少 CPU/内存消耗
+    transports: ['websocket', 'polling'], // 优先 WebSocket，但保留 polling 作为降级
+    allowUpgrades: true,          // 允许从 polling 升级到 websocket
+    upgradeTimeout: 10000,        // 升级超时 10 秒
   });
 
   // Set up Redis adapter for horizontal scaling
