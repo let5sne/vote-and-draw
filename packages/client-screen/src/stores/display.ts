@@ -30,7 +30,7 @@ export const useDisplayStore = defineStore('display', () => {
   const isConnected = ref(false);
   const isConnecting = ref(false);
   const onlineUsers = ref(0);
-  const currentMode = ref<'idle' | 'voting' | 'draw' | 'results'>('idle');
+  const currentMode = ref<'idle' | 'voting' | 'draw' | 'results' | 'lottery_results'>('idle');
 
   // Draw state
   const isDrawing = ref(false);
@@ -131,11 +131,12 @@ export const useDisplayStore = defineStore('display', () => {
       console.log('[Screen] Admin state sync received:', state.systemPhase);
 
       // Map SystemPhase to display mode
-      const phaseToMode: Record<SystemPhase, 'idle' | 'voting' | 'draw' | 'results'> = {
+      const phaseToMode: Record<SystemPhase, 'idle' | 'voting' | 'draw' | 'results' | 'lottery_results'> = {
         'IDLE': 'idle',
         'VOTING': 'voting',
         'LOTTERY': 'draw',
         'RESULTS': 'results',
+        'LOTTERY_RESULTS': 'lottery_results',
       };
 
       const newMode = phaseToMode[state.systemPhase] || 'idle';

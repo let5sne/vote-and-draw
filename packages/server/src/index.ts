@@ -2,6 +2,7 @@ import { createServer } from 'http';
 import { app, logger } from './app';
 import { config } from './config';
 import { connectRedis } from './config/redis';
+import { connectDatabase, disconnectDatabase } from './config/db';
 import { initializeSocket } from './socket';
 import { loadLuaScripts } from './services/vote.service';
 import { loadVotingScripts } from './services/voting.engine';
@@ -11,6 +12,10 @@ import { participantService } from './services/participant.service';
 
 async function main(): Promise<void> {
   try {
+    // Connect to Database
+    logger.info('Connecting to Database...');
+    await connectDatabase();
+
     // Connect to Redis
     logger.info('Connecting to Redis...');
     await connectRedis();
@@ -49,6 +54,9 @@ async function main(): Promise<void> {
     // Graceful shutdown
     const shutdown = async (signal: string) => {
       logger.info({ signal }, 'Shutdown signal received');
+
+      // Disconnect from database
+      await disconnectDatabase();
 
       httpServer.close(() => {
         logger.info('HTTP server closed');

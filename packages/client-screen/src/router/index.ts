@@ -52,6 +52,12 @@ const router = createRouter({
       meta: { title: '年会大屏 - 投票结果' },
     },
     {
+      path: '/screen/lottery-results',
+      name: 'screen-lottery-results',
+      component: () => import('../views/LotteryResultsView.vue'),
+      meta: { title: '年会大屏 - 抽奖结果' },
+    },
+    {
       path: '/screen/horse-race',
       name: 'screen-horse-race',
       component: () => import('../views/HorseRaceView.vue'),

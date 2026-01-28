@@ -16,6 +16,7 @@ const awardResults = computed(() => {
   const results: Array<{
     awardType: string;
     awardName: string;
+    awardIcon: string;
     remark: string;
     programs: Array<{ id: string; name: string; teamName: string; votes: number; percentage: number }>;
     totalVotes: number;

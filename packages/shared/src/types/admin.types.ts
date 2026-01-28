@@ -4,7 +4,7 @@
 // System Phase State Machine
 // ============================================================================
 
-export type SystemPhase = 'IDLE' | 'VOTING' | 'LOTTERY' | 'RESULTS';
+export type SystemPhase = 'IDLE' | 'VOTING' | 'LOTTERY' | 'RESULTS' | 'LOTTERY_RESULTS';
 
 export type VotingSubPhase = 'CLOSED' | 'OPEN' | 'PAUSED';
 
