@@ -521,6 +521,9 @@ class AdminService extends EventEmitter {
       this.state.lottery.currentWinners = [];
 
       await this.saveState();
+      // Broadcast state change to all clients
+      this.emit('stateChange', this.getState());
+
       logger.warn({ round: currentRound, clearedWinners: winnersToRemove.length }, 'Current round redrawn');
 
       return { success: true, message: `第${currentRound}轮已重置，可重新抽取` };
