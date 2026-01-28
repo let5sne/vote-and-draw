@@ -20,6 +20,7 @@ import type {
   VoteStamp,
 } from '@gala/shared/types';
 import { INITIAL_ADMIN_STATE, PRIZE_CONFIG } from '@gala/shared/types';
+import { VOTE_KEYS, TICKET_TYPES } from '@gala/shared/constants';
 
 const ADMIN_STATE_KEY = 'gala:admin:state';
 
@@ -39,6 +40,17 @@ class AdminService extends EventEmitter {
       const savedState = await redis.get(ADMIN_STATE_KEY);
       if (savedState) {
         const parsed = JSON.parse(savedState);
+        const configPrograms = programConfigService.getVotingPrograms();
+        const savedPrograms = (parsed?.voting?.programs || []) as VotingProgram[];
+        const mergedPrograms = configPrograms.map((program) => {
+          const saved = savedPrograms.find(p => p.id === program.id);
+          return {
+            ...program,
+            status: saved?.status ?? program.status,
+            votes: saved?.votes ?? 0,
+            stamps: saved?.stamps ?? [],
+          };
+        });
         // Deep merge to ensure new fields have defaults
         this.state = {
           ...INITIAL_ADMIN_STATE,
@@ -46,10 +58,9 @@ class AdminService extends EventEmitter {
           voting: {
             ...INITIAL_ADMIN_STATE.voting,
             ...parsed.voting,
-            // Ensure programs always has default values from config service
-            programs: parsed.voting?.programs?.length > 0
-              ? parsed.voting.programs
-              : programConfigService.getVotingPrograms(),
+            // 始终从配置服务加载最新的 programs 和 awards
+            programs: mergedPrograms,
+            awards: programConfigService.getAwards(),
           },
           lottery: {
             ...INITIAL_ADMIN_STATE.lottery,
@@ -62,9 +73,23 @@ class AdminService extends EventEmitter {
         };
         logger.info('Admin state restored from Redis (merged with defaults)');
       } else {
+        const programSettings = programConfigService.getSettings();
+        this.state = {
+          ...INITIAL_ADMIN_STATE,
+          voting: {
+            ...INITIAL_ADMIN_STATE.voting,
+            programs: programConfigService.getVotingPrograms(),
+            awards: programConfigService.getAwards(),
+            allowLateCatch: programSettings.allowLateCatch,
+          },
+        };
         await this.saveState();
         logger.info('Admin state initialized with defaults');
       }
+
+      // Sync actual vote counts from Redis (VotingEngine is source of truth)
+      await this.syncVotesFromRedis();
+
 
       // 从配置文件刷新当前轮次的奖项信息
       await this.refreshPrizeFromConfig();
@@ -297,10 +322,28 @@ class AdminService extends EventEmitter {
   /**
    * Add a vote stamp to a program (for display on big screen)
    */
-  async addVoteStamp(programId: string, userName: string, department: string, ticketType: string): Promise<{ success: boolean; stamp?: VoteStamp }> {
+  async addVoteStamp(
+    programId: string,
+    userName: string,
+    department: string,
+    ticketType: string,
+    options?: { revokedProgramId?: string }
+  ): Promise<{ success: boolean; stamp?: VoteStamp; programVotes?: number; totalVotes?: number; revokedProgramId?: string; revokedProgramVotes?: number }> {
     const program = this.state.voting.programs.find(p => p.id === programId);
     if (!program) {
       return { success: false };
+    }
+
+    let wasReplacement = false;
+    let revokedProgramVotes: number | undefined;
+    const revokedProgramId = options?.revokedProgramId;
+    if (revokedProgramId && revokedProgramId !== programId) {
+      const revokedProgram = this.state.voting.programs.find(p => p.id === revokedProgramId);
+      if (revokedProgram && revokedProgram.votes > 0) {
+        revokedProgram.votes -= 1;
+        revokedProgramVotes = revokedProgram.votes;
+        wasReplacement = true;
+      }
     }
 
     const now = new Date();
@@ -321,10 +364,19 @@ class AdminService extends EventEmitter {
     if (!program.stamps) program.stamps = [];
     program.stamps.push(stamp);
     program.votes++;
-    this.state.voting.totalVotes++;
+    if (!wasReplacement) {
+      this.state.voting.totalVotes++;
+    }
 
     await this.saveState();
-    return { success: true, stamp };
+    return {
+      success: true,
+      stamp,
+      programVotes: program.votes,
+      totalVotes: this.state.voting.totalVotes,
+      revokedProgramId,
+      revokedProgramVotes,
+    };
   }
 
   /**
@@ -501,12 +553,15 @@ class AdminService extends EventEmitter {
 
     try {
       if (scope === 'all' || scope === 'voting') {
+        const programSettings = programConfigService.getSettings();
         this.state.voting = {
           ...INITIAL_ADMIN_STATE.voting,
           programs: programConfigService.getVotingPrograms(),
+          awards: programConfigService.getAwards(),
+          allowLateCatch: programSettings.allowLateCatch,
         };
         // Clear voting data in Redis
-        await redis.del('gala:votes:*');
+        await this.clearVotingRedisData();
       }
 
       if (scope === 'all' || scope === 'lottery') {
@@ -576,6 +631,66 @@ class AdminService extends EventEmitter {
   async updateTotalVotes(count: number): Promise<void> {
     this.state.voting.totalVotes = count;
     await this.saveState();
+  }
+  /**
+   * Sync vote counts from Redis (source of truth) to local state
+   */
+  async syncVotesFromRedis(): Promise<void> {
+    try {
+      let total = 0;
+      for (const program of this.state.voting.programs) {
+        let count = 0;
+        for (const ticketType of TICKET_TYPES) {
+          const key = VOTE_KEYS.count(program.id, ticketType);
+          const value = await redis.get(key);
+          if (value) {
+            const parsed = Number.parseInt(value, 10);
+            if (!Number.isNaN(parsed)) {
+              count += parsed;
+            }
+          }
+        }
+        program.votes = count;
+        total += count;
+      }
+      this.state.voting.totalVotes = total;
+
+      // We don't save state here immediately to avoid overwriting other potential changes 
+      // during init, but since we called this in initialize(), we should save.
+      await this.saveState();
+      logger.info({ totalVotes: total }, 'Synced vote counts from Redis');
+    } catch (error) {
+      logger.error({ error }, 'Failed to sync votes from Redis');
+    }
+  }
+
+  /**
+   * Clear voting-related Redis keys (both new ticket system and legacy)
+   */
+  private async clearVotingRedisData(): Promise<void> {
+    const patterns = [
+      'vote:count:*',
+      'vote:user:*',
+      'vote:program:*',
+      'vote:leaderboard:*',
+      'vote:category:*',
+      'vote:sync:queue',
+      'sync:queue:votes',
+      'vote:lock:*',
+      'lock:vote:*',
+      'leaderboard:*',
+    ];
+
+    for (const pattern of patterns) {
+      let cursor = '0';
+      do {
+        const [nextCursor, keys] = await redis.scan(cursor, 'MATCH', pattern, 'COUNT', 1000);
+        cursor = nextCursor;
+        if (keys.length > 0) {
+          await redis.del(...keys);
+        }
+      } while (cursor !== '0');
+    }
   }
 }
 

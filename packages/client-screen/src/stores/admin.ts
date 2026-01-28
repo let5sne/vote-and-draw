@@ -36,6 +36,7 @@ export const useAdminStore = defineStore('admin', () => {
   const programs = ref<Array<{ id: string; name: string; teamName: string; order: number; status: string; votes: number; stamps: any[] }>>([]);
   const allowLateCatch = ref(true);
   const currentProgramId = ref<string | null>(null);
+  const awards = ref<any[]>([]);
 
   // Lottery State
   const lotteryRound = ref<LotteryRound>(1);
@@ -206,6 +207,21 @@ export const useAdminStore = defineStore('admin', () => {
       syncFromServer(state);
     });
 
+    // Real-time vote updates (for totalVotes and program votes)
+    socketInstance.on(SOCKET_EVENTS.VOTE_UPDATED as any, (data: { candidateId: string; totalVotes?: number; programVotes?: number; delta?: number }) => {
+      const program = programs.value.find(p => p.id === data.candidateId);
+      if (program) {
+        if (typeof data.programVotes === 'number') {
+          program.votes = data.programVotes;
+        } else if (typeof data.delta === 'number') {
+          program.votes += data.delta;
+        }
+      }
+      if (typeof data.totalVotes === 'number') {
+        totalVotes.value = data.totalVotes;
+      }
+    });
+
     socket.value = socketInstance as GalaSocket;
   }
 
@@ -215,6 +231,7 @@ export const useAdminStore = defineStore('admin', () => {
     votingPaused.value = state.voting.subPhase === 'PAUSED';
     totalVotes.value = state.voting.totalVotes;
     programs.value = state.voting.programs || [];
+    awards.value = state.voting.awards || [];
     allowLateCatch.value = state.voting.allowLateCatch ?? true;
     currentProgramId.value = state.voting.currentProgramId || null;
     lotteryRound.value = state.lottery.round;
@@ -404,6 +421,7 @@ export const useAdminStore = defineStore('admin', () => {
     programs,
     allowLateCatch,
     currentProgramId,
+    awards,
     lotteryRound,
     lotterySubPhase,
     stormStartedAt,

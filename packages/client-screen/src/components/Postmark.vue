@@ -90,8 +90,8 @@ const currentDate = computed(() => {
 
 .postmark {
   position: relative;
-  width: 70px;
-  height: 70px;
+  width: 100%;
+  height: 100%;
   // Multiply blend mode for realism
   mix-blend-mode: multiply;
   animation: stamp-reveal 0.3s ease-out forwards;
@@ -108,9 +108,9 @@ const currentDate = computed(() => {
   font-family: 'Kaiti', 'STKaiti', serif;
   font-weight: bold;
   
-  &.top { font-size: 11px; }
-  &.date { font-size: 10px; letter-spacing: 0.5px; }
-  &.bottom { font-size: 10px; }
+  &.top { font-size: 14px; }
+  &.date { font-size: 12px; letter-spacing: 0.5px; }
+  &.bottom { font-size: 12px; }
 }
 
 .grunge-overlay {

@@ -107,6 +107,9 @@ export const useConnectionStore = defineStore('connection', () => {
 
       // Start heartbeat
       startHeartbeat();
+
+      // Request initial admin state to ensure UI is in sync
+      socketInstance.emit(SOCKET_EVENTS.ADMIN_STATE_SYNC as any);
     });
 
     socketInstance.on('disconnect', (reason) => {
@@ -144,6 +147,12 @@ export const useConnectionStore = defineStore('connection', () => {
       if (data.userVotedCategories) {
         votedCategories.value = data.userVotedCategories;
       }
+      if (data.userTickets) {
+        import('./voting').then(({ useVotingStore }) => {
+          const votingStore = useVotingStore();
+          votingStore.syncFromServer(data.userTickets);
+        });
+      }
     });
     // Admin state sync - update voting state
     socketInstance.on(SOCKET_EVENTS.ADMIN_STATE_SYNC as any, (state: AdminState) => {
@@ -157,6 +166,7 @@ export const useConnectionStore = defineStore('connection', () => {
           programs: state.voting.programs,
           currentProgramId: state.voting.currentProgramId,
           allowLateCatch: state.voting.allowLateCatch,
+          awards: state.voting.awards,
         });
       });
     });
@@ -192,6 +202,14 @@ export const useConnectionStore = defineStore('connection', () => {
           if (response.data.votedCategories) {
             votedCategories.value = response.data.votedCategories;
           }
+          if (response.data.userTickets) {
+            import('./voting').then(({ useVotingStore }) => {
+              const votingStore = useVotingStore();
+              votingStore.syncFromServer(response.data.userTickets);
+            });
+          }
+          // 连接成功后主动同步票据，避免刷新后丢失投票状态
+          requestSync();
         }
       }
     );

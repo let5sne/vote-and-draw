@@ -60,6 +60,8 @@ defineExpose({
       :id="program.id"
       :name="program.name"
       :team-name="program.teamName"
+      :performer="(program as any).performer"
+      :remark="(program as any).remark"
       :order="program.order"
       :votes="program.votes"
       :stamps="program.stamps"
@@ -85,29 +87,26 @@ defineExpose({
   display: grid;
   grid-template-columns: repeat(var(--columns, 4), 1fr);
   grid-template-rows: repeat(var(--rows, 2), 1fr);
-  gap: 24px;
-  padding: 32px;
+  gap: 40px;
+  padding: 40px 80px 80px;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  background: #FDFBF7;
-
-  // Subtle paper texture for the entire grid background
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  background-blend-mode: overlay;
+  background: transparent;
+  overflow: visible; // Allow shadows and rotation to bleed out if needed
 
   // Responsive breakpoints
   @media (max-width: 1200px) {
     grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    padding: 24px;
+    gap: 30px;
+    padding: 30px;
   }
 
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto;
-    gap: 16px;
-    padding: 16px;
+    gap: 20px;
+    padding: 20px;
     overflow-y: auto;
     height: auto;
     min-height: 100%;
@@ -115,8 +114,8 @@ defineExpose({
 
   @media (max-width: 500px) {
     grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 12px;
+    gap: 16px;
+    padding: 16px;
   }
 }
 
@@ -126,29 +125,37 @@ defineExpose({
 }
 
 .empty-slot {
-  background: rgba(0, 0, 0, 0.02);
-  border: 2px dashed #ddd;
-  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
 }
 
 .empty-placeholder {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  color: #bbb;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.25);
 
   .empty-icon {
-    font-size: 32px;
-    opacity: 0.5;
+    font-size: 48px;
+    opacity: 0.6;
+    filter: grayscale(1) brightness(0.8);
   }
 
   .empty-text {
-    font-size: 14px;
-    font-family: 'SimSun', 'Songti SC', serif;
+    font-size: 16px;
+    font-family: 'Kaiti', 'STKaiti', serif;
+    letter-spacing: 2px;
   }
 }
 </style>

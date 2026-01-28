@@ -34,16 +34,24 @@ function handleStateSync(state: AdminState) {
 }
 
 // 监听投票更新事件
-function handleVoteUpdate(data: { candidateId: string; totalVotes: number; stamp?: any }) {
+function handleVoteUpdate(data: { candidateId: string; totalVotes?: number; programVotes?: number; delta?: number; stamp?: any }) {
   const program = programs.value.find(p => p.id === data.candidateId);
   if (program) {
-    program.votes = data.totalVotes;
+    if (typeof data.programVotes === 'number') {
+      program.votes = data.programVotes;
+    } else if (typeof data.delta === 'number') {
+      program.votes += data.delta;
+    }
     // 如果有印章信息，添加到列表触发动画
     if (data.stamp) {
       if (!program.stamps) program.stamps = [];
       program.stamps.push(data.stamp);
     }
-    // 更新总票数
+  }
+  // 更新总票数
+  if (typeof data.totalVotes === 'number') {
+    totalVotes.value = data.totalVotes;
+  } else {
     totalVotes.value = programs.value.reduce((sum, p) => sum + p.votes, 0);
   }
 }
@@ -99,15 +107,8 @@ onUnmounted(() => {
     </main>
   </div>
 </template>
-
-
 <style lang="scss" scoped>
-// Philatelic postcard theme colors
-$color-paper: #FDFBF7;
-$color-ink: #2c2c2c;
-$color-red: #c41e3a;
-$color-gold: #d4af37;
-$color-text-muted: #666;
+@use '../assets/styles/variables.scss' as *;
 
 .live-voting-view {
   width: 100%;
@@ -116,51 +117,65 @@ $color-text-muted: #666;
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  background: $color-paper;
-  color: $color-ink;
+  background: radial-gradient(circle at center, #b91c1c 0%, #7f1d1d 100%);
+  color: #fff;
+
+  // Add a subtle paper texture overlay
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("https://www.transparenttextures.com/patterns/pinstriped-suit.png");
+    opacity: 0.1;
+    pointer-events: none;
+    z-index: 1;
+  }
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 40px;
+  padding: 20px 60px;
   position: relative;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.9);
-  border-bottom: 1px solid #ddd;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba($color-gold, 0.2);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 20px;
 
   .back-btn {
-    background: white;
-    border: 1px solid $color-ink;
-    color: $color-ink;
-    padding: 8px 16px;
-    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba($color-gold, 0.5);
+    color: $color-gold;
+    padding: 10px 24px;
+    border-radius: 30px;
     cursor: pointer;
     font-size: 14px;
-    transition: all 0.2s;
+    transition: all $transition-fast;
 
     &:hover {
-      background: $color-ink;
-      color: white;
+      background: rgba($color-gold, 0.2);
+      transform: translateX(-4px);
     }
   }
 
   .title {
-    font-size: 32px;
+    font-size: 48px;
     font-family: 'SimSun', 'Songti SC', serif;
-    font-weight: bold;
-    color: $color-red;
-    letter-spacing: 8px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 12px;
+    margin: 0;
+    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
 
   .header-right {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 32px;
     flex-wrap: wrap;
   }
 
@@ -168,110 +183,65 @@ $color-text-muted: #666;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    background: white;
-    padding: 8px 16px;
-    border-radius: 8px;
-    border: 1px solid #ddd;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 10px 24px;
+    border-radius: 12px;
+    border: 1px solid rgba($color-gold, 0.3);
+    box-shadow: inset 0 0 15px rgba($color-gold, 0.1);
 
     .counter-label {
       font-size: 12px;
-      color: $color-text-muted;
-      margin-bottom: 2px;
+      color: rgba(255, 255, 255, 0.6);
+      margin-bottom: 4px;
+      letter-spacing: 2px;
     }
 
     .counter-value {
-      font-size: 28px;
+      font-size: 36px;
       font-weight: bold;
-      color: $color-red;
+      color: $color-gold;
       line-height: 1;
       font-family: 'Courier New', monospace;
+      text-shadow: 0 0 12px rgba($color-gold, 0.5);
     }
   }
 
   .status {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
 
     .status-badge {
-      padding: 6px 16px;
-      border-radius: 4px;
+      padding: 8px 20px;
+      border-radius: 20px;
       font-size: 14px;
-      font-weight: 500;
-      background: #f5f5f5;
-      color: $color-text-muted;
-      border: 1px solid #ddd;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.2);
 
       &.open {
-        background: rgba(34, 197, 94, 0.1);
-        color: #16a34a;
-        border-color: rgba(34, 197, 94, 0.3);
+        background: rgba(74, 222, 128, 0.1);
+        color: #4ade80;
+        border-color: rgba(74, 222, 128, 0.4);
+        box-shadow: 0 0 15px rgba(74, 222, 128, 0.1);
       }
     }
 
     .online-count {
       font-size: 14px;
-      color: $color-text-muted;
+      color: rgba(255, 255, 255, 0.7);
     }
 
     .connection-dot {
-      width: 8px;
-      height: 8px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      background: #ccc;
+      background: #475569;
 
       &.connected {
-        background: #22c55e;
-      }
-    }
-  }
-
-  // Responsive adjustments
-  @media (max-width: 900px) {
-    padding: 16px 20px;
-    
-    .title {
-      font-size: 24px;
-      letter-spacing: 4px;
-    }
-    
-    .vote-counter .counter-value {
-      font-size: 22px;
-    }
-  }
-
-  @media (max-width: 600px) {
-    padding: 12px 16px;
-    justify-content: center;
-    
-    .title {
-      font-size: 20px;
-      letter-spacing: 2px;
-      width: 100%;
-      text-align: center;
-      order: -1;
-    }
-    
-    .back-btn {
-      padding: 6px 12px;
-      font-size: 12px;
-    }
-    
-    .header-right {
-      gap: 12px;
-    }
-    
-    .vote-counter {
-      padding: 6px 12px;
-      
-      .counter-value {
-        font-size: 18px;
-      }
-    }
-    
-    .status {
-      .online-count {
-        display: none;
+        background: #4ade80;
+        box-shadow: 0 0 10px #4ade80;
       }
     }
   }
@@ -279,6 +249,25 @@ $color-text-muted: #666;
 
 .grid-container {
   flex: 1;
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
+  z-index: 2;
+}
+
+// Responsive adjustments
+@media (max-width: 1200px) {
+  .header {
+    padding: 20px 40px;
+    .title { font-size: 36px; letter-spacing: 8px; }
+  }
+}
+
+@media (max-width: 900px) {
+  .header {
+    padding: 16px 20px;
+    justify-content: center;
+    .title { width: 100%; text-align: center; margin-bottom: 10px; }
+    .header-right { width: 100%; justify-content: space-between; }
+  }
 }
 </style>

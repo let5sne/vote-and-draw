@@ -7,6 +7,7 @@
 -- KEYS[4] = leaderboard:{category}
 -- KEYS[5] = sync:queue:votes
 -- KEYS[6] = lock:vote:{user_id}:{category}
+-- KEYS[7] = vote:user:{userId}:tickets (Hash)
 --
 -- ARGV[1] = candidate_id
 -- ARGV[2] = user_id
@@ -22,6 +23,7 @@ local category_voters_key = KEYS[3]
 local leaderboard_key = KEYS[4]
 local sync_queue_key = KEYS[5]
 local lock_key = KEYS[6]
+local user_tickets_key = KEYS[7]
 
 local candidate_id = ARGV[1]
 local user_id = ARGV[2]
@@ -69,6 +71,9 @@ local new_count = redis.call('HINCRBY', vote_count_key, candidate_id, 1)
 
 -- 4b: Add category to user's voted categories
 redis.call('SADD', user_categories_key, category)
+
+-- 4b-2: Persist user's choice for this category
+redis.call('HSET', user_tickets_key, category, candidate_id)
 
 -- 4c: Add user to category's voters
 redis.call('SADD', category_voters_key, user_id)

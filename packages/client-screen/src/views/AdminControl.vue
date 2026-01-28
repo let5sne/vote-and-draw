@@ -19,12 +19,27 @@ const prizeConfigLoading = ref(false);
 const prizeConfigSaving = ref(false);
 const editingPrizes = ref<PrizeConfig[]>([]);
 
+async function readJsonSafe(res: Response): Promise<any> {
+  const text = await res.text();
+  if (!text) {
+    return null;
+  }
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error('响应不是有效 JSON');
+  }
+}
+
 // Load prize configuration from server
 async function loadPrizeConfig() {
   prizeConfigLoading.value = true;
   try {
     const res = await fetch('/api/admin/prizes');
-    const data = await res.json();
+    const data = await readJsonSafe(res);
+    if (!res.ok) {
+      throw new Error(data?.error || data?.message || `加载奖项配置失败(${res.status})`);
+    }
     if (data.success && data.data?.prizes) {
       editingPrizes.value = data.data.prizes.map((p: any) => ({ ...p }));
     }
@@ -44,7 +59,10 @@ async function savePrizeConfig() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prizes: editingPrizes.value }),
     });
-    const data = await res.json();
+    const data = await readJsonSafe(res);
+    if (!res.ok) {
+      throw new Error(data?.error || data?.message || `保存奖项配置失败(${res.status})`);
+    }
     if (data.success) {
       showPrizeConfig.value = false;
     } else {
@@ -98,7 +116,10 @@ async function importParticipants() {
       body: formData,
     });
     
-    const data = await response.json();
+    const data = await readJsonSafe(response);
+    if (!response.ok) {
+      throw new Error(data?.error || data?.message || `导入失败(${response.status})`);
+    }
     // 确保保留 success 字段，后端返回结构为 { success: true, data: {...} }
     importResult.value = {
       success: data.success ?? data.data?.success ?? false,
@@ -132,7 +153,10 @@ const tagLabels: Record<string, string> = {
 async function loadParticipants() {
   try {
     const response = await fetch('/api/admin/participants');
-    const data = await response.json();
+    const data = await readJsonSafe(response);
+    if (!response.ok) {
+      throw new Error(data?.error || data?.message || `加载参与者失败(${response.status})`);
+    }
     if (data.success && data.data?.count > 0) {
       importResult.value = {
         success: true,
@@ -273,7 +297,7 @@ function showEntryQR() {
 function hideQR() {
   const socket = admin.getSocket();
   if (socket) {
-    socket.emit('display:hide_qr' as any, );
+    socket.emit('display:hide_qr' as any, {});
   }
 }
 

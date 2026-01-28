@@ -1,7 +1,7 @@
 import { redis } from '../config/redis';
 import { config } from '../config';
 import { logger } from '../utils/logger';
-import { REDIS_KEYS } from '@gala/shared/constants';
+import { REDIS_KEYS, VOTE_KEYS } from '@gala/shared/constants';
 import type { VoteCategory } from '@gala/shared/types';
 import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
@@ -85,6 +85,7 @@ export class VoteService {
       `${REDIS_KEYS.LEADERBOARD}:${category}`,
       REDIS_KEYS.SYNC_QUEUE,
       `${REDIS_KEYS.VOTE_LOCK}:${userId}:${category}`,
+      VOTE_KEYS.userTickets(userId),
     ];
 
     const args = [

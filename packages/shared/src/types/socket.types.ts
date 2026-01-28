@@ -19,6 +19,7 @@ export interface VoteUpdatePayload {
   candidateId: string;
   category: VoteCategory;
   totalVotes: number;
+  programVotes?: number;
   delta: number;
 }
 
@@ -97,6 +98,7 @@ export interface ConnectionAckPayload {
 export interface SyncStatePayload {
   votes: Record<VoteCategory, Record<string, number>>; // category -> candidateId -> count
   userVotedCategories: VoteCategory[];
+  userTickets?: Record<string, string | null>;
   currentDraw?: {
     isActive: boolean;
     prizeLevel: PrizeLevel;

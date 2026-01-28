@@ -117,9 +117,9 @@ const currentDate = computed(() => {
   font-family: 'Kaiti', 'STKaiti', serif;
   font-weight: bold;
   
-  &.top { font-size: 10px; letter-spacing: 1px; }
-  &.date { font-size: 8px; letter-spacing: 0.5px; opacity: 0.8; }
-  &.bottom { font-size: 9px; }
+  &.top { font-size: var(--postmark-top-size, 10px); letter-spacing: 1px; }
+  &.date { font-size: var(--postmark-date-size, 8px); letter-spacing: 0.5px; opacity: 0.8; }
+  &.bottom { font-size: var(--postmark-bottom-size, 9px); }
 }
 
 .grunge-overlay {

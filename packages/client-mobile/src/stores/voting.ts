@@ -1,49 +1,46 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useConnectionStore } from './connection';
-import { TICKET_TYPES, type TicketType } from '@gala/shared/constants';
 import { showToast } from 'vant';
-import type { VoteStamp } from '@gala/shared/types';
 
-// Ticket display info
-export const TICKET_INFO: Record<TicketType, { name: string; icon: string }> = {
-  creative: { name: '最佳创意', icon: 'creative' },
-  visual: { name: '最佳视觉', icon: 'visual' },
-  atmosphere: { name: '最佳氛围', icon: 'atmosphere' },
-  performance: { name: '最佳表演', icon: 'performance' },
-  teamwork: { name: '最佳团队', icon: 'teamwork' },
-  popularity: { name: '最受欢迎', icon: 'popularity' },
-  potential: { name: '最具潜力', icon: 'potential' },
-};
-
-interface PendingVote {
-  ticketType: TicketType;
-  programId: string;
-  timestamp: number;
+// 奖项配置接口（从服务器同步）
+export interface AwardConfig {
+  id: string;
+  name: string;
+  icon: string;
+  order: number;
 }
 
-interface VotingProgram {
+// 节目接口
+export interface VotingProgram {
   id: string;
   name: string;
   teamName: string;
+  performer?: string;
   order: number;
+  remark?: string;
   status: 'pending' | 'voting' | 'completed';
   votes: number;
+}
+
+interface PendingVote {
+  awardId: string;
+  programId: string;
+  timestamp: number;
 }
 
 export const useVotingStore = defineStore('voting', () => {
   const connectionStore = useConnectionStore();
 
-  // State: ticketType -> programId (null if unused)
-  const tickets = ref<Record<TicketType, string | null>>({
-    creative: null,
-    visual: null,
-    atmosphere: null,
-    performance: null,
-    teamwork: null,
-    popularity: null,
-    potential: null,
-  });
+  // ============================================================================
+  // 奖项票系统：每个奖项一张票，票数 = 奖项数 = 节目数
+  // ============================================================================
+
+  // 奖项列表（从服务器同步）
+  const awards = ref<AwardConfig[]>([]);
+
+  // 已投票记录：awardId -> programId
+  const tickets = ref<Record<string, string | null>>({});
 
   // Server-synced voting state
   const votingOpen = ref(false);
@@ -52,8 +49,8 @@ export const useVotingStore = defineStore('voting', () => {
   const currentProgramId = ref<string | null>(null);
   const allowLateCatch = ref(true);
 
-  // Currently selected stamp in dock
-  const selectedStamp = ref<TicketType | null>(null);
+  // 当前选中的奖项（准备投票）
+  const selectedAwardId = ref<string | null>(null);
 
   // Pending votes (optimistic updates waiting for server confirmation)
   const pendingVotes = ref<Map<string, PendingVote>>(new Map());
@@ -61,39 +58,83 @@ export const useVotingStore = defineStore('voting', () => {
   // Animation state for cards
   const stampingCard = ref<string | null>(null);
 
+  // ============================================================================
   // Computed
-  const usedTickets = computed(() => {
-    return TICKET_TYPES.filter((t) => tickets.value[t] !== null);
+  // ============================================================================
+
+  // 已使用的票数
+  const usedTicketCount = computed(() => {
+    return Object.values(tickets.value).filter(v => v !== null).length;
   });
 
-  const availableTickets = computed(() => {
-    return TICKET_TYPES.filter((t) => tickets.value[t] === null);
+  // 总票数 = 奖项数
+  const totalTicketCount = computed(() => awards.value.length);
+
+  // 剩余票数
+  const remainingTicketCount = computed(() =>
+    Math.max(0, totalTicketCount.value - usedTicketCount.value)
+  );
+
+  // 是否有选中奖项
+  const isAwardSelected = computed(() => selectedAwardId.value !== null);
+
+  // 获取选中的奖项信息
+  const selectedAward = computed(() => {
+    if (!selectedAwardId.value) return null;
+    return awards.value.find(a => a.id === selectedAwardId.value) || null;
   });
 
-  const isStampSelected = computed(() => selectedStamp.value !== null);
+  // 已使用的奖项列表
+  const usedAwards = computed(() => {
+    return awards.value.filter(a => tickets.value[a.id] !== null && tickets.value[a.id] !== undefined);
+  });
 
-  // Check if a program has received any stamp from this user
-  function getProgramStamp(programId: string): TicketType | null {
-    for (const ticketType of TICKET_TYPES) {
-      if (tickets.value[ticketType] === programId) {
-        return ticketType;
+  // 可用的奖项列表
+  const availableAwards = computed(() => {
+    return awards.value.filter(a => tickets.value[a.id] === null || tickets.value[a.id] === undefined);
+  });
+
+  // ============================================================================
+  // 奖项票操作
+  // ============================================================================
+
+  // 初始化票据状态（当奖项列表更新时）
+  function initTickets() {
+    const newTickets: Record<string, string | null> = {};
+    for (const award of awards.value) {
+      newTickets[award.id] = tickets.value[award.id] ?? null;
+    }
+    tickets.value = newTickets;
+  }
+
+  // 检查某个奖项是否已使用
+  function isAwardUsed(awardId: string): boolean {
+    return tickets.value[awardId] !== null && tickets.value[awardId] !== undefined;
+  }
+
+  // 检查某个节目是否已获得任何奖项
+  function getProgramAward(programId: string): AwardConfig | null {
+    for (const award of awards.value) {
+      if (tickets.value[award.id] === programId) {
+        return award;
       }
     }
     return null;
   }
 
-  // Select a stamp from the dock
-  function selectStamp(ticketType: TicketType) {
-    if (tickets.value[ticketType] !== null) {
-      showToast({ message: '该印章已使用', position: 'bottom' });
+  // 选中一个奖项
+  function selectAward(awardId: string) {
+    if (isAwardUsed(awardId)) {
+      const award = awards.value.find(a => a.id === awardId);
+      showToast({ message: `${award?.name || '该奖项'}已投出`, position: 'bottom' });
       return;
     }
-    selectedStamp.value = ticketType;
+    selectedAwardId.value = awardId;
   }
 
-  // Deselect stamp
-  function deselectStamp() {
-    selectedStamp.value = null;
+  // 取消选中
+  function deselectAward() {
+    selectedAwardId.value = null;
   }
 
   // Trigger haptic feedback
@@ -103,39 +144,39 @@ export const useVotingStore = defineStore('voting', () => {
     }
   }
 
-  // Cast vote with optimistic update
+  // 投票：将选中的奖项投给某个节目
   async function castVote(programId: string): Promise<boolean> {
-    const ticketType = selectedStamp.value;
-    if (!ticketType) {
-      showToast({ message: '请先选择一个印章', position: 'bottom' });
+    const awardId = selectedAwardId.value;
+    if (!awardId) {
+      showToast({ message: '请先选择一个奖项', position: 'bottom' });
       return false;
     }
 
-    // Check if already voted for this program
-    const existingStamp = getProgramStamp(programId);
-    if (existingStamp) {
-      showToast({ message: '已为该节目投过票', position: 'bottom' });
+    // 检查是否已为该节目投过票（任何奖项）
+    const existingAward = getProgramAward(programId);
+    if (existingAward) {
+      showToast({ message: `已将${existingAward.name}投给该节目`, position: 'bottom' });
       return false;
     }
 
     // Optimistic update
-    const previousValue = tickets.value[ticketType];
-    tickets.value[ticketType] = programId;
+    const previousValue = tickets.value[awardId];
+    tickets.value[awardId] = programId;
     stampingCard.value = programId;
 
     // Trigger haptic
     triggerHaptic();
 
     // Create pending vote record
-    const voteKey = `${ticketType}:${programId}`;
+    const voteKey = `${awardId}:${programId}`;
     pendingVotes.value.set(voteKey, {
-      ticketType,
+      awardId,
       programId,
       timestamp: Date.now(),
     });
 
     // Clear selection
-    selectedStamp.value = null;
+    selectedAwardId.value = null;
 
     // Call backend
     try {
@@ -153,7 +194,7 @@ export const useVotingStore = defineStore('voting', () => {
 
         socket.emit('vote:submit' as any, {
           candidateId: programId,
-          category: ticketType,
+          category: awardId,  // 奖项ID作为category
           clientTimestamp: Date.now(),
           localId,
         }, (response: any) => {
@@ -163,7 +204,6 @@ export const useVotingStore = defineStore('voting', () => {
       });
 
       if (!result.success) {
-        // Use server message if available
         const errorMessage = result.message || '投票失败，请重试';
         throw new Error(errorMessage);
       }
@@ -174,7 +214,7 @@ export const useVotingStore = defineStore('voting', () => {
 
     } catch (error) {
       // Revert optimistic update
-      tickets.value[ticketType] = previousValue;
+      tickets.value[awardId] = previousValue;
       pendingVotes.value.delete(voteKey);
 
       const errorMessage = error instanceof Error ? error.message : '投票失败，请重试';
@@ -193,20 +233,20 @@ export const useVotingStore = defineStore('voting', () => {
     }
   }
 
-  // Revoke a vote
-  async function revokeVote(ticketType: TicketType): Promise<boolean> {
-    const programId = tickets.value[ticketType];
+  // 撤销投票
+  async function revokeVote(awardId: string): Promise<boolean> {
+    const programId = tickets.value[awardId];
     if (!programId) return false;
 
     // Optimistic update
-    tickets.value[ticketType] = null;
+    tickets.value[awardId] = null;
 
     try {
       const socket = connectionStore.getSocket();
       if (!socket) throw new Error('Not connected');
 
       const result = await new Promise<{ success: boolean }>((resolve) => {
-        socket.emit('vote:revoke' as any, { ticketType }, (response: any) => {
+        socket.emit('vote:revoke' as any, { awardId }, (response: any) => {
           resolve(response);
         });
         setTimeout(() => resolve({ success: false }), 10000);
@@ -217,15 +257,21 @@ export const useVotingStore = defineStore('voting', () => {
 
     } catch {
       // Revert
-      tickets.value[ticketType] = programId;
+      tickets.value[awardId] = programId;
       showToast({ message: '撤销失败', position: 'bottom', type: 'fail' });
       return false;
     }
   }
 
   // Sync state from server
-  function syncFromServer(serverTickets: Record<TicketType, string | null>) {
+  function syncFromServer(serverTickets: Record<string, string | null>) {
     tickets.value = { ...serverTickets };
+  }
+
+  // Sync awards from server
+  function syncAwards(serverAwards: AwardConfig[]) {
+    awards.value = serverAwards;
+    initTickets();
   }
 
   // Sync voting state from AdminState
@@ -235,26 +281,29 @@ export const useVotingStore = defineStore('voting', () => {
     programs?: VotingProgram[];
     currentProgramId?: string | null;
     allowLateCatch?: boolean;
+    awards?: AwardConfig[];
   }) {
     if (state.votingOpen !== undefined) votingOpen.value = state.votingOpen;
     if (state.votingPaused !== undefined) votingPaused.value = state.votingPaused;
     if (state.programs !== undefined) programs.value = state.programs;
     if (state.currentProgramId !== undefined) currentProgramId.value = state.currentProgramId;
     if (state.allowLateCatch !== undefined) allowLateCatch.value = state.allowLateCatch;
+    if (state.awards !== undefined) syncAwards(state.awards);
   }
 
   // Check if voting is allowed for a specific program
-  // In unified voting mode, all programs can be voted when voting is open
   function canVoteForProgram(programId: string): { allowed: boolean; reason?: string } {
-    // Check if voting is open
     if (!votingOpen.value) {
       return { allowed: false, reason: '投票尚未开始' };
     }
     if (votingPaused.value) {
       return { allowed: false, reason: '投票已暂停' };
     }
-
-    // In unified voting mode, all programs are votable when voting is open
+    // 检查是否已为该节目投过票
+    const existingAward = getProgramAward(programId);
+    if (existingAward) {
+      return { allowed: false, reason: `已投${existingAward.name}` };
+    }
     return { allowed: true };
   }
 
@@ -263,10 +312,6 @@ export const useVotingStore = defineStore('voting', () => {
     const program = programs.value.find(p => p.id === data.candidateId);
     if (program) {
       program.votes = data.newCount;
-    }
-    // Update global total votes if provided
-    if (data.totalVotes !== undefined) {
-      // We don't have a totalVotes ref in the store yet, but we could add it or just ignore
     }
   }
 
@@ -286,20 +331,34 @@ export const useVotingStore = defineStore('voting', () => {
   });
 
   return {
+    // 奖项票状态
+    awards,
     tickets,
-    selectedStamp,
+    selectedAwardId,
+    selectedAward,
     pendingVotes,
     stampingCard,
-    usedTickets,
-    availableTickets,
-    isStampSelected,
-    getProgramStamp,
-    selectStamp,
-    deselectStamp,
+
+    // Computed
+    usedTicketCount,
+    totalTicketCount,
+    remainingTicketCount,
+    isAwardSelected,
+    usedAwards,
+    availableAwards,
+
+    // 操作
+    initTickets,
+    isAwardUsed,
+    getProgramAward,
+    selectAward,
+    deselectAward,
     castVote,
     revokeVote,
     syncFromServer,
-    // New exports
+    syncAwards,
+
+    // 投票状态
     votingOpen,
     votingPaused,
     programs,
@@ -312,4 +371,3 @@ export const useVotingStore = defineStore('voting', () => {
     handleVoteUpdate,
   };
 });
-

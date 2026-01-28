@@ -7,7 +7,7 @@ import { logger } from '../utils/logger';
 import { voteService } from '../services/vote.service';
 import { votingEngine } from '../services/voting.engine';
 import { adminService } from '../services/admin.service';
-import { SOCKET_EVENTS, SOCKET_ROOMS, TICKET_TYPES, type TicketType } from '@gala/shared/constants';
+import { SOCKET_EVENTS, SOCKET_ROOMS, TICKET_TYPES, VOTE_KEYS, type TicketType } from '@gala/shared/constants';
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
@@ -206,8 +206,9 @@ async function handleJoin(
       await socket.join(SOCKET_ROOMS.ADMIN);
     }
 
-    // Get user's voted categories
+    // Get user's voted categories and tickets
     const votedCategories = await voteService.getUserVotedCategories(userId);
+    const userTickets = await redis.hgetall(VOTE_KEYS.userTickets(userId));
 
     logger.info({ socketId: socket.id, userId, userName, role }, 'User joined');
 
@@ -221,6 +222,8 @@ async function handleJoin(
         sessionId: socket.id,
         serverTime: Date.now(),
         reconnected: false,
+        votedCategories,
+        userTickets,
       },
     });
   } catch (error) {
@@ -298,17 +301,29 @@ async function handleVoteSubmit(
         data.candidateId,
         socket.data.userName || '匿名用户',
         socket.data.department || '未知部门',
-        category
+        category,
+        { revokedProgramId: result.revoked_program }
       );
 
       // Broadcast vote update to all clients with stamp info
       io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
         candidateId: data.candidateId,
         category: category,
-        totalVotes: result.new_count!,
+        totalVotes: stampResult.totalVotes ?? 0,
+        programVotes: stampResult.programVotes ?? 0,
         delta: 1,
         stamp: stampResult.stamp, // Pass the stamp info for animation
       });
+
+      if (stampResult.revokedProgramId && stampResult.revokedProgramVotes !== undefined) {
+        io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
+          candidateId: stampResult.revokedProgramId,
+          category: category,
+          totalVotes: stampResult.totalVotes ?? 0,
+          programVotes: stampResult.revokedProgramVotes,
+          delta: -1,
+        });
+      }
 
       safeCallback({
         success: true,
@@ -346,7 +361,8 @@ async function handleVoteSubmit(
       io.to(SOCKET_ROOMS.ALL).emit(SOCKET_EVENTS.VOTE_UPDATED as any, {
         candidateId: data.candidateId,
         category: data.category,
-        totalVotes: result.new_count!,
+        totalVotes: stampResult.totalVotes ?? 0,
+        programVotes: stampResult.programVotes ?? 0,
         delta: 1,
         stamp: stampResult.stamp, // Include stamp for big screen
       });
@@ -380,10 +396,12 @@ async function handleSyncRequest(socket: GalaSocket): Promise<void> {
 
   try {
     const votedCategories = await voteService.getUserVotedCategories(userId);
+    const userTickets = await redis.hgetall(VOTE_KEYS.userTickets(userId));
 
     socket.emit(SOCKET_EVENTS.SYNC_STATE as any, {
       votes: {}, // TODO: Include current vote counts
       userVotedCategories: votedCategories,
+      userTickets,
     });
   } catch (error) {
     logger.error({ socketId: socket.id, userId, error }, 'Sync request error');
@@ -649,4 +667,3 @@ function handleScanUnsubscribe(socket: GalaSocket, data: ScanSubscribePayload): 
   socket.leave(roomName);
   logger.info({ socketId: socket.id, scanToken }, 'Socket unsubscribed from scan updates');
 }
-

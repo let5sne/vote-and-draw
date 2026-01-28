@@ -5,7 +5,7 @@
 -- 1. Each user has 7 distinct tickets (creative, visual, etc.)
 -- 2. Each ticket can only be assigned to ONE program
 -- 3. A user can only give ONE ticket to each program (no multi-ticket to same program)
--- 4. Supports revoke: if user already used this ticket, revoke old vote first
+-- 4. 禁止同一用户在同一奖项重复投票（不允许改投）
 --
 -- KEYS[1] = vote:user:{userId}:tickets (Hash)
 -- KEYS[2] = vote:user:{userId}:programs (Set)
@@ -49,15 +49,13 @@ end
 local already_voted_program = redis.call('SISMEMBER', user_programs_key, program_id)
 local current_ticket_program = redis.call('HGET', user_tickets_key, ticket_type)
 
--- Case: User trying to vote same program with same ticket (no-op)
-if current_ticket_program == program_id then
+-- Case: User already used this ticket (no re-vote allowed)
+if current_ticket_program and current_ticket_program ~= false then
     redis.call('DEL', lock_key)
     return cjson.encode({
-        success = true,
-        message = 'Already voted for this program with this ticket',
-        program_id = program_id,
-        ticket_type = ticket_type,
-        is_duplicate = true
+        success = false,
+        error = 'ALREADY_VOTED',
+        message = 'You already used this ticket'
     })
 end
 
@@ -71,25 +69,7 @@ if already_voted_program == 1 and current_ticket_program ~= program_id then
     })
 end
 
--- Step 3: If this ticket was used before, revoke the old vote
-local old_program_id = current_ticket_program
-local revoked = false
-
-if old_program_id and old_program_id ~= false then
-    -- Decrement old program's count
-    local old_count_key = 'vote:count:' .. old_program_id .. ':' .. ticket_type
-    local old_leaderboard_key = 'vote:leaderboard:' .. ticket_type
-    local old_voters_key = 'vote:program:' .. old_program_id .. ':voters'
-
-    redis.call('DECR', old_count_key)
-    redis.call('ZINCRBY', old_leaderboard_key, -1, old_program_id)
-    redis.call('SREM', old_voters_key, user_id)
-    redis.call('SREM', user_programs_key, old_program_id)
-
-    revoked = true
-end
-
--- Step 4: Cast the new vote
+-- Step 3: Cast the new vote
 -- 4a: Set the ticket assignment
 redis.call('HSET', user_tickets_key, ticket_type, program_id)
 
@@ -111,8 +91,7 @@ local vote_record = cjson.encode({
     user_id = user_id,
     program_id = program_id,
     ticket_type = ticket_type,
-    timestamp = timestamp,
-    revoked_program = old_program_id or nil
+    timestamp = timestamp
 })
 redis.call('RPUSH', sync_queue_key, vote_record)
 
@@ -123,7 +102,5 @@ return cjson.encode({
     success = true,
     program_id = program_id,
     ticket_type = ticket_type,
-    new_count = new_count,
-    revoked = revoked,
-    revoked_program = old_program_id or nil
+    new_count = new_count
 })

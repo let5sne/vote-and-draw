@@ -1,0 +1,1 @@
+补充：移动端 `connection.ts` 在 `joinRoom` 成功回调内调用 `requestSync()`，确保刷新后立即同步票据，避免投票状态丢失。注意 lua 脚本改动需重启 server 才生效。

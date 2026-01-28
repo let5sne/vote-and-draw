@@ -37,6 +37,7 @@ export interface VoteEvent {
   candidateId: string;
   category: string;
   totalVotes: number;
+  programVotes?: number;
   delta: number;
   timestamp: number;
 }

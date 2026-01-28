@@ -19,15 +19,24 @@ export interface Props {
   id: string;
   name: string;
   teamName: string;
+  performer?: string;  // 表演者
+  remark?: string;     // 节目备注
   order: number;
   votes: number;
   stamps?: VoteStamp[];
-  slogan?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  slogan: 'With all our passion',
+  remark: 'With all our passion',
   stamps: () => [],
+});
+
+// 寄处显示：部门·表演者
+const senderDisplay = computed(() => {
+  if (props.performer) {
+    return `${props.teamName}·${props.performer}`;
+  }
+  return props.teamName;
 });
 
 // Generate zip code display: 2|0|2|6|0|[order]
@@ -114,13 +123,13 @@ defineExpose({
       </div>
     </div>
 
-    <!-- Content Row: Left content, Right address -->
+    <!-- Content Row: Left slogan, Right address -->
     <div class="content-row">
       <!-- Left Side: Title + Slogan -->
       <div class="content-left">
         <h2 class="program-name">{{ name }}</h2>
         <div class="slogan-box">
-          <span class="slogan-text">{{ slogan }}</span>
+          <span class="slogan-text">{{ remark }}</span>
         </div>
       </div>
 
@@ -129,7 +138,7 @@ defineExpose({
         <div class="address-zone">
           <div class="address-line">
             <span class="label">寄：</span>
-            <span class="value">{{ teamName }}</span>
+            <span class="value">{{ senderDisplay }}</span>
           </div>
           <div class="address-line">
             <span class="label">收：</span>
@@ -152,21 +161,35 @@ defineExpose({
   position: relative;
   width: 100%;
   aspect-ratio: 1.5 / 1;
-  background: #FDFBF7;
-  border: 1px solid #2c2c2c;
-  box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
-  padding: 16px 20px;
+  background: #fdfcf0; // Parchment color
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 
+    0 10px 25px rgba(0, 0, 0, 0.25),
+    0 2px 5px rgba(0, 0, 0, 0.1);
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible; // Allows full shadows and stamps to bleed correctly
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  
+  // Organic scattered look
+  &:nth-child(odd) { transform: rotate(-1.2deg); }
+  &:nth-child(even) { transform: rotate(0.8deg); }
+  &:nth-child(3n) { transform: rotate(-0.5deg); }
+
+  &:hover {
+    transform: rotate(0deg) translateY(-5px) scale(1.02);
+    z-index: 10;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+  }
 
   // Paper texture
   &::before {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
-    opacity: 0.03;
+    background-image: url("https://www.transparenttextures.com/patterns/pinstriped-suit.png");
+    opacity: 0.05;
     pointer-events: none;
   }
 }
@@ -181,8 +204,9 @@ defineExpose({
 
 .postmark-wrapper {
   position: absolute;
-  width: 80px;
-  height: 80px;
+  width: 110px;
+  height: 110px;
+  filter: drop-shadow(0 2px 4px rgba(185, 28, 28, 0.2));
   
   &.is-new {
     animation: stamp-fly-in 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
@@ -196,11 +220,12 @@ defineExpose({
   }
   70% {
     transform: translate(-50%, -50%) scale(0.9);
+    filter: drop-shadow(0 10px 20px rgba(185, 28, 28, 0.5));
     opacity: 1;
   }
   100% {
     transform: translate(-50%, -50%) scale(1);
-    opacity: 0.9;
+    opacity: 0.95;
   }
 }
 
@@ -211,36 +236,37 @@ defineExpose({
   align-items: flex-start;
   position: relative;
   z-index: 2;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .zip-codes {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 .zip-box {
-  width: 22px;
-  height: 26px;
-  border: 1.5px solid #c41e3a;
+  width: 26px;
+  height: 32px;
+  border: 1.5px solid #b91c1c;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Courier New', monospace;
-  font-size: 13px;
-  font-weight: bold;
-  color: #2c2c2c;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1a1a1a;
   background: #fff;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
 }
 
 .stamp-box {
-  width: 90px;
-  height: 90px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid #ddd;
+  width: 100px;
+  height: 100px;
+  padding: 4px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  transform: rotate(2deg);
 }
 
 .stamp-image {
@@ -253,67 +279,75 @@ defineExpose({
 .content-row {
   flex: 1;
   display: flex;
+  flex-direction: row;
   justify-content: space-between;
+  gap: 20px;
   position: relative;
   z-index: 2;
+  min-height: 0; // Prevent overflow
 }
 
 // Left Side: Title + Slogan
 .content-left {
-  flex: 1;
+  flex: 1.2;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  padding-right: 20px;
+  gap: 12px;
+  min-width: 0; // Allow shrinking for text wrap
 }
 
 .program-name {
   font-family: 'SimSun', 'Songti SC', 'STSong', serif;
-  font-size: 28px;
-  font-weight: bold;
-  color: #c41e3a;
-  margin: 0 0 12px 0;
+  font-size: 32px;
+  font-weight: 900;
+  color: #b91c1c;
+  margin: 0;
   letter-spacing: 6px;
+  text-shadow: 0.5px 0.5px 1px rgba(0,0,0,0.1);
+  word-break: break-all;
 }
 
 .slogan-box {
   display: inline-block;
-  border: 1px solid #ccc;
-  padding: 6px 14px;
+  padding: 8px 14px;
   align-self: flex-start;
-  background: #fff;
+  background: rgba(0, 0, 0, 0.02);
+  border-left: 3px solid #b91c1c;
+  border-radius: 2px;
+  max-width: 100%;
 }
 
 .slogan-text {
-  font-family: 'Georgia', 'Times New Roman', serif;
-  font-size: 12px;
-  font-style: italic;
-  color: #666;
+  font-family: 'Kaiti', 'STKaiti', serif;
+  font-size: 15px;
+  color: #4b5563;
+  line-height: 1.5;
+  word-break: break-all;
+  display: block;
 }
 
 // Right Side: Address
 .content-right {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  align-items: flex-start;
-  min-width: 120px;
+  justify-content: flex-start; // Start from top area
+  min-width: 200px;
+  padding-top: 15%; // Approximately the golden ratio point of the content height
+  padding-bottom: 30px; // Ensure space for vote count
 }
 
 .address-zone {
-  text-align: left;
-  border-bottom: 1px solid #999;
-  padding-bottom: 8px;
-  margin-left: -25px;
-  margin-top: -40px;
   width: 100%;
 }
 
 .address-line {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 18px; // Slightly tighter for more refined look
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  padding-bottom: 3px;
 
   &:last-child {
     margin-bottom: 0;
@@ -321,36 +355,42 @@ defineExpose({
 
   .label {
     font-family: 'SimSun', 'Songti SC', serif;
-    font-size: 11px;
-    color: #666;
-    min-width: 24px;
+    font-size: 14px;
+    color: #6b7280;
+    min-width: 30px;
   }
 
   .value {
     font-family: 'Kaiti', 'STKaiti', serif;
-    font-size: 13px;
-    color: #2c2c2c;
+    font-size: 18px;
+    color: #1f2937;
+    flex: 1;
+    line-height: 1.2;
+    transform: rotate(-0.5deg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
 // Footer Zone
 .footer-zone {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  margin-top: auto;
-  padding-top: 8px;
-  position: relative;
-  z-index: 2;
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  z-index: 5;
 
   .vote-count {
     font-family: 'SimSun', 'Songti SC', serif;
-    font-size: 14px;
-    font-weight: bold;
-    color: #c41e3a;
-    padding: 4px 12px;
-    background: rgba(196, 30, 58, 0.08);
-    border: 1px solid rgba(196, 30, 58, 0.2);
+    font-size: 16px;
+    font-weight: 800;
+    color: #b91c1c;
+    padding: 6px 14px;
+    background: white;
+    border: 1.5px solid #b91c1c;
+    border-radius: 2px;
+    box-shadow: 3px 3px 0 rgba(185, 28, 28, 0.1);
+    white-space: nowrap;
   }
 }
 </style>

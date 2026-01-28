@@ -39,12 +39,16 @@ function handleStateSync(state: AdminState) {
 }
 
 // Handle real-time vote updates
-function handleVoteUpdate(data: { candidateId: string; totalVotes: number }) {
+function handleVoteUpdate(data: { candidateId: string; totalVotes?: number; programVotes?: number; delta?: number }) {
   if (renderer) {
-    renderer.updateVotes(data.candidateId, data.totalVotes);
+    if (typeof data.programVotes === 'number') {
+      renderer.updateVotes(data.candidateId, data.programVotes);
+    }
   }
   // Update total votes
-  totalVotes.value = data.totalVotes;
+  if (typeof data.totalVotes === 'number') {
+    totalVotes.value = data.totalVotes;
+  }
 }
 
 onMounted(async () => {
