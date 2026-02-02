@@ -54,6 +54,7 @@ COPY --from=builder /app/node_modules/.pnpm ./node_modules/.pnpm
 # Copy built files
 COPY --from=builder /app/packages/server/dist ./packages/server/dist
 COPY --from=builder /app/packages/server/src/lua ./packages/server/lua
+COPY --from=builder /app/packages/server/config ./packages/config
 
 ENV NODE_ENV=production
 ENV PORT=3000
