@@ -1,6 +1,25 @@
 version: '3.8'
 
 services:
+  mysql:
+    image: mysql:8.0
+    container_name: gala-mysql
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-gala_root_pass}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-gala_db}
+      - MYSQL_USER=${MYSQL_USER:-gala_user}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-gala_pass}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - gala-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   redis:
     image: redis:7-alpine
     container_name: gala-redis
@@ -22,8 +41,12 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
+      - DATABASE_URL=mysql://${MYSQL_USER:-gala_user}:${MYSQL_PASSWORD:-gala_pass}@mysql:3306/${MYSQL_DATABASE:-gala_db}
     depends_on:
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
     networks:
       - gala-network
 
@@ -49,6 +72,7 @@ services:
       - gala-network
 
 volumes:
+  mysql_data:
   redis_data:
   caddy_data:
   caddy_config:

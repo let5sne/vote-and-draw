@@ -150,7 +150,7 @@ export const useConnectionStore = defineStore('connection', () => {
       if (data.userTickets) {
         import('./voting').then(({ useVotingStore }) => {
           const votingStore = useVotingStore();
-          votingStore.syncFromServer(data.userTickets);
+          votingStore.syncFromServer(data.userTickets as Record<string, string | null>);
         });
       }
     });
