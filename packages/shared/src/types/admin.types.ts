@@ -96,7 +96,7 @@ export interface LotteryWinner {
 
 export interface MusicState {
   isPlaying: boolean;
-  track: 'bgm' | 'lottery' | 'fanfare' | 'none';
+  track: 'bgm' | 'lottery' | 'fanfare' | 'award' | 'none';
   volume: number;
 }
 

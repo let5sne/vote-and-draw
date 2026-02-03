@@ -577,6 +577,10 @@ function playFanfare() {
   admin.controlMusic('play', 'fanfare');
 }
 
+function playAward() {
+  admin.controlMusic('play', 'award');
+}
+
 // QR Code display control
 function showEntryQR() {
   const socket = admin.getSocket();
@@ -1121,6 +1125,9 @@ onMounted(() => {
               </button>
               <button class="ctrl-btn" @click="playFanfare">
                 播放礼花音效
+              </button>
+              <button class="ctrl-btn" @click="playAward">
+                播放颁奖音效
               </button>
             </div>
           </div>
