@@ -65,7 +65,7 @@ export const useAdminStore = defineStore('admin', () => {
 
   // Music State
   const musicPlaying = ref(false);
-  const musicTrack = ref<'bgm' | 'lottery' | 'fanfare' | 'none'>('none');
+  const musicTrack = ref<'bgm' | 'lottery' | 'fanfare' | 'award' | 'none'>('none');
 
   // UI State
   const pendingAction = ref<string | null>(null);
