@@ -31,7 +31,7 @@ function handleFrameClick(awardId: string) {
 </script>
 
 <template>
-  <div class="voting-dock">
+  <div class="voting-dock" data-tour="voting-dock">
     <!-- 选中提示 -->
     <div v-if="votingStore.selectedAward" class="selection-hint">
       <span class="hint-icon">{{ votingStore.selectedAward.icon }}</span>

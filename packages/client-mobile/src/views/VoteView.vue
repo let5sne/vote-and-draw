@@ -1,11 +1,38 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { useVotingStore } from '../stores/voting';
 import { useConnectionStore } from '../stores/connection';
 import { showConfirmDialog } from 'vant';
 import VotingDock from '../components/VotingDock.vue';
 import ProgramCard from '../components/ProgramCard.vue';
+import OnboardingTour from '../components/OnboardingTour.vue';
+import { useOnboarding } from '../composables/useOnboarding';
+
+// Onboarding
+const { showTour, currentStep, shouldShowTour, start: startTour, next, skip, complete, reset: resetOnboarding } = useOnboarding();
+
+const tourSteps = [
+  {
+    content: '欢迎参与节目投票！您有 7 张选票，可以为喜欢的节目投出不同奖项。',
+    position: 'center' as const,
+  },
+  {
+    target: '[data-tour="voting-dock"]',
+    content: '第一步：选择一个奖项。每个奖项只能投给一个节目。',
+    position: 'top' as const,
+  },
+  {
+    target: '[data-tour="program-card"]',
+    content: '第二步：点击节目卡片，将选中的奖项投给它。',
+    position: 'bottom' as const,
+  },
+  {
+    target: '[data-tour="progress-ring"]',
+    content: '这里显示您的投票进度，投完所有票后可查看结果。',
+    position: 'bottom' as const,
+  },
+];
 
 const router = useRouter();
 const votingStore = useVotingStore();
@@ -43,6 +70,7 @@ async function handleLogout() {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
     });
+    resetOnboarding(); // 重置引导状态，下次登录可再次查看
     connectionStore.logout();
     router.replace('/');
   } catch {
@@ -53,6 +81,12 @@ async function handleLogout() {
 onMounted(() => {
   if (!connectionStore.isConnected) {
     connectionStore.connect();
+  }
+  // Start onboarding tour if not completed
+  if (shouldShowTour.value) {
+    nextTick(() => {
+      setTimeout(startTour, 500);
+    });
   }
 });
 </script>
@@ -74,7 +108,7 @@ onMounted(() => {
           {{ votingStatusMessage }}
         </span>
         <!-- 右侧：进度环 -->
-        <div class="progress-ring">
+        <div class="progress-ring" data-tour="progress-ring">
           <svg viewBox="0 0 36 36" class="circular-progress">
             <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
             <path class="circle-progress" :stroke-dasharray="`${votingStore.totalTicketCount > 0 ? (votingStore.usedTicketCount / votingStore.totalTicketCount) * 100 : 0}, 100`"
@@ -98,11 +132,22 @@ onMounted(() => {
         :index="index"
         :status="program.status"
         :is-current="program.id === votingStore.currentProgramId"
+        :data-tour="index === 0 ? 'program-card' : undefined"
       />
     </main>
 
     <!-- Voting Dock -->
     <VotingDock />
+
+    <!-- Onboarding Tour -->
+    <OnboardingTour
+      :steps="tourSteps"
+      :show="showTour"
+      :current-step="currentStep"
+      @next="next"
+      @skip="skip"
+      @complete="complete"
+    />
   </div>
 </template>
 
