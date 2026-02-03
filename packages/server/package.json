@@ -11,7 +11,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
-    "db:seed": "tsx src/scripts/seed.ts",
+    "db:seed": "tsx prisma/seed.ts",
     "test": "vitest",
     "test:load": "artillery run load-test/vote-load-test.yaml -e standard",
     "test:load:smoke": "artillery run load-test/vote-load-test.yaml -e smoke",

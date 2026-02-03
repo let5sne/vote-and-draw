@@ -60,12 +60,21 @@ const programNumber = computed(() => {
   return num.toString().padStart(2, '0');
 });
 
-// From 显示：部门·表演者
+// From 显示：根据数据动态显示
 const fromDisplay = computed(() => {
-  if (props.performer) {
-    return `${props.teamName || ''}·${props.performer}`;
+  const team = props.teamName?.trim();
+  const performer = props.performer?.trim();
+
+  if (team && performer) {
+    return `${team}·${performer}`;
   }
-  return props.teamName || 'The Performer';
+  if (performer) {
+    return performer;
+  }
+  if (team) {
+    return team;
+  }
+  return '表演者';
 });
 
 // 当前选中奖项的备注（用于移动端引导）
