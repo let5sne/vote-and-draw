@@ -6,7 +6,7 @@ import { SOCKET_EVENTS } from '@gala/shared/constants';
 import type { ScanStatusUpdatePayload, ScanLoginStatus } from '@gala/shared/types';
 
 const emit = defineEmits<{
-  (e: 'login-success', data: { userId: string; userName: string; department: string; sessionToken: string }): void;
+  (e: 'login-success', data: { userId: string; userName: string; sessionToken: string }): void;
   (e: 'login-cancel'): void;
 }>();
 
@@ -125,7 +125,6 @@ function handleStatusUpdate(data: ScanStatusUpdatePayload) {
     emit('login-success', {
       userId: data.userInfo.userId,
       userName: data.userInfo.userName,
-      department: data.userInfo.department,
       sessionToken: data.userInfo.sessionToken,
     });
   }

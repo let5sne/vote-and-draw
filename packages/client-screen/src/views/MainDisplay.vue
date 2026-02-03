@@ -13,7 +13,7 @@ const showQRLogin = ref(false);
 // Mobile URL for entry QR code - use environment variable or fallback to current origin
 const mobileUrl = import.meta.env.VITE_MOBILE_URL || window.location.origin;
 
-function handleLoginSuccess(data: { userId: string; userName: string; department: string; sessionToken: string }) {
+function handleLoginSuccess(data: { userId: string; userName: string; sessionToken: string }) {
   console.log('Login success:', data);
   showQRLogin.value = false;
   // 可以在这里处理登录成功后的逻辑

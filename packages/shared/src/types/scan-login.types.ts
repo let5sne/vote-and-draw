@@ -11,7 +11,6 @@ export interface ScanTokenData {
   userInfo?: {
     userId: string;
     userName: string;
-    department: string;
   };
 }
 
@@ -38,7 +37,6 @@ export interface ValidateTokenResponse {
 export interface ScanConfirmPayload {
   scanToken: string;
   userName: string;
-  department: string;
 }
 
 export interface ScanConfirmResponse {
@@ -56,7 +54,6 @@ export interface ScanStatusUpdatePayload {
   userInfo?: {
     userId: string;
     userName: string;
-    department: string;
     sessionToken: string;
   };
 }
