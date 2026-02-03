@@ -50,6 +50,13 @@ export const config = {
     batchSize: 100,
     intervalMs: 1000,
   },
+
+  // WeChat Open Platform
+  wechat: {
+    appId: process.env.WECHAT_APP_ID || '',
+    appSecret: process.env.WECHAT_APP_SECRET || '',
+    redirectUri: process.env.WECHAT_REDIRECT_URI || '',
+  },
 } as const;
 
 export type Config = typeof config;

@@ -9,6 +9,7 @@ import { requestLogger } from './middleware/requestLogger';
 import voteRoutes from './routes/vote.routes';
 import adminRoutes from './routes/admin.routes';
 import scanRoutes from './routes/scan.routes';
+import wechatRoutes from './routes/wechat.routes';
 
 export const app: Application = express();
 
@@ -59,6 +60,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/vote', voteRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/scan', scanRoutes);
+app.use('/api/wechat', wechatRoutes);
 
 // 404 handler
 app.use((_req, res) => {
