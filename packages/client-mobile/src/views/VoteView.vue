@@ -68,8 +68,11 @@ onMounted(() => {
           <span class="user-name">{{ connectionStore.userName || '访客' }}</span>
           <span class="logout-btn" @click="handleLogout">退出</span>
         </div>
-        <!-- 中间：标题 -->
-        <h1 class="page-title">节目投票</h1>
+        <!-- 中间：投票状态 -->
+        <span class="voting-status" :class="{ active: votingStore.votingOpen }">
+          <span class="status-dot" :class="{ pulsing: votingStore.votingOpen }"></span>
+          {{ votingStatusMessage }}
+        </span>
         <!-- 右侧：进度环 -->
         <div class="progress-ring">
           <svg viewBox="0 0 36 36" class="circular-progress">
@@ -136,12 +139,30 @@ onMounted(() => {
   min-width: 60px;
 }
 
-.page-title {
-  font-size: $font-size-lg;
-  font-weight: bold;
-  color: $color-text-inverse;
-  text-align: center;
+.voting-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   flex: 1;
+  font-size: $font-size-sm;
+  color: rgba(255, 255, 255, 0.6);
+
+  &.active {
+    color: #22c55e;
+  }
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+
+  &.pulsing {
+    background: #22c55e;
+    animation: pulse-dot 1.5s ease-in-out infinite;
+  }
 }
 
 .user-name {
@@ -200,6 +221,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: $spacing-lg;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+  50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
 }
 </style>
 
