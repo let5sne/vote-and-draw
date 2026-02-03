@@ -43,7 +43,7 @@ const router = createRouter({
       path: '/screen/results',
       name: 'screen-results',
       component: () => import('../views/VoteResultsView.vue'),
-      meta: { title: '年会大屏 - 投票结果' },
+      meta: { title: '年会大屏 - 结果展示' },
     },
     {
       path: '/screen/lottery-results',

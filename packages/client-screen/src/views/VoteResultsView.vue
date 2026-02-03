@@ -81,7 +81,7 @@ onMounted(() => {
     <!-- Header -->
     <header class="header">
       <button class="back-btn" @click="goBack">← 返回</button>
-      <h1 class="title gold-text">投票结果</h1>
+      <h1 class="title gold-text">结果展示</h1>
       <div class="status-indicator">
         <span class="dot" :class="admin.isConnected ? 'online' : 'offline'"></span>
         {{ admin.isConnected ? '已连接' : '连接中...' }}
