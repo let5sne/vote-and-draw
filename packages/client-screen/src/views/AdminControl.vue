@@ -2345,9 +2345,11 @@ $admin-danger: #ef4444;
   }
 
   .program-name {
-    flex: 0 1 auto;
-    max-width: 120px;
-    word-break: break-all;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .program-actions {
