@@ -337,6 +337,8 @@ async function saveProgram() {
         remark: programForm.value.remark,
         status: 'pending',
         order: programs.length + 1,
+        votes: 0,
+        stamps: [],
       });
     }
 
