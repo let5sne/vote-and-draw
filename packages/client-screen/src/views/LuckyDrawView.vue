@@ -30,7 +30,7 @@ const prizes = ref<Array<{ level: string; name: string; winnerCount: number; poo
 // 从 API 获取奖项配置
 async function fetchPrizes() {
   try {
-    const response = await fetch('/api/admin/prizes');
+    const response = await fetch('/api/public/prizes');
     const data = await response.json();
     if (data.success && data.data?.prizes) {
       prizes.value = data.data.prizes;
@@ -53,7 +53,7 @@ let realParticipants: Participant[] = [];
 async function fetchParticipants() {
   try {
     isLoading.value = true;
-    const response = await fetch('/api/admin/participants');
+    const response = await fetch('/api/public/participants');
     const data = await response.json();
     
     if (data.success && data.data?.participants) {

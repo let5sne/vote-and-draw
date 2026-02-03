@@ -326,7 +326,6 @@ class AdminService extends EventEmitter {
   async addVoteStamp(
     programId: string,
     userName: string,
-    department: string,
     ticketType: string,
     options?: { revokedProgramId?: string }
   ): Promise<{ success: boolean; stamp?: VoteStamp; programVotes?: number; totalVotes?: number; revokedProgramId?: string; revokedProgramVotes?: number }> {
@@ -353,7 +352,6 @@ class AdminService extends EventEmitter {
     const stamp: VoteStamp = {
       id: `stamp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
       userName,
-      department,
       ticketType,
       x: 10 + Math.random() * 80,  // Random X position (10-90%)
       y: 10 + Math.random() * 80,  // Random Y position (10-90%)

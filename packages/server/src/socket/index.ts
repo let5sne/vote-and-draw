@@ -8,6 +8,7 @@ import { voteService } from '../services/vote.service';
 import { votingEngine } from '../services/voting.engine';
 import { adminService } from '../services/admin.service';
 import { SOCKET_EVENTS, SOCKET_ROOMS, TICKET_TYPES, VOTE_KEYS, type TicketType } from '@gala/shared/constants';
+import { extractBearerToken, verifySessionToken } from '../utils/auth';
 import type {
   ServerToClientEvents,
   ClientToServerEvents,
@@ -31,6 +32,16 @@ export type GalaSocket = Socket<ClientToServerEvents, ServerToClientEvents, Inte
 export type GalaServer = Server<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>;
 
 let io: GalaServer;
+
+function getTokenFromSocket(socket: GalaSocket, payloadToken?: string): string | null {
+  if (payloadToken) return payloadToken;
+  const authToken = (socket.handshake.auth as any)?.token;
+  if (typeof authToken === 'string' && authToken.trim()) return authToken.trim();
+  const headerToken = socket.handshake.headers['x-session-token'];
+  if (typeof headerToken === 'string' && headerToken.trim()) return headerToken.trim();
+  const bearer = extractBearerToken(socket.handshake.headers.authorization);
+  return bearer || null;
+}
 
 /**
  * Initialize Socket.io server
@@ -191,32 +202,58 @@ async function handleJoin(
   };
 
   try {
-    const { userId, userName, role, department } = data;
+    const { userId, userName, role, sessionToken } = data;
+
+    const token = getTokenFromSocket(socket, sessionToken);
+    const authUser = token ? await verifySessionToken(token) : null;
+
+    if (token && !authUser) {
+      safeCallback({
+        success: false,
+        error: 'UNAUTHORIZED',
+        message: 'Invalid session token',
+      });
+      return;
+    }
+
+    if (role === 'admin' && (!authUser || authUser.role !== 'admin')) {
+      safeCallback({
+        success: false,
+        error: 'UNAUTHORIZED',
+        message: 'Admin access required',
+      });
+      return;
+    }
+
+    const effectiveRole = authUser?.role || role;
+    const effectiveUserId = authUser?.userId || userId;
+    const effectiveUserName = authUser?.userName || userName;
 
     // Store user data in socket
-    socket.data.userId = userId;
-    socket.data.userName = userName;
-    socket.data.department = department || '未知部门';
-    socket.data.role = role;
+    socket.data.userId = effectiveUserId;
+    socket.data.userName = effectiveUserName;
+    socket.data.role = effectiveRole;
     socket.data.connectedAt = new Date();
     socket.data.sessionId = socket.id;
+    (socket.data as any).sessionToken = token || undefined;
+    (socket.data as any).authenticated = !!authUser;
 
     // Join appropriate rooms
     await socket.join(SOCKET_ROOMS.ALL);
 
-    if (role === 'user') {
+    if (effectiveRole === 'user') {
       await socket.join(SOCKET_ROOMS.MOBILE_USERS);
-    } else if (role === 'screen') {
+    } else if (effectiveRole === 'screen') {
       await socket.join(SOCKET_ROOMS.SCREEN_DISPLAY);
-    } else if (role === 'admin') {
+    } else if (effectiveRole === 'admin') {
       await socket.join(SOCKET_ROOMS.ADMIN);
     }
 
     // Get user's voted categories and tickets
-    const votedCategories = await voteService.getUserVotedCategories(userId);
-    const userTickets = await redis.hgetall(VOTE_KEYS.userTickets(userId));
+    const votedCategories = await voteService.getUserVotedCategories(effectiveUserId);
+    const userTickets = await redis.hgetall(VOTE_KEYS.userTickets(effectiveUserId));
 
-    logger.info({ socketId: socket.id, userId, userName, role }, 'User joined');
+    logger.info({ socketId: socket.id, userId: effectiveUserId, userName: effectiveUserName, role: effectiveRole }, 'User joined');
 
     // Broadcast user count update
     const userCount = await getUserCount();
@@ -259,8 +296,9 @@ async function handleVoteSubmit(
   };
 
   const userId = socket.data.userId;
+  const authenticated = (socket.data as any).authenticated === true;
 
-  if (!userId) {
+  if (!userId || !authenticated) {
     safeCallback({
       success: false,
       error: 'UNAUTHORIZED',
@@ -306,7 +344,6 @@ async function handleVoteSubmit(
       const stampResult = await adminService.addVoteStamp(
         data.candidateId,
         socket.data.userName || '匿名用户',
-        socket.data.department || '未知部门',
         category,
         { revokedProgramId: result.revoked_program }
       );
@@ -359,7 +396,6 @@ async function handleVoteSubmit(
       const stampResult = await adminService.addVoteStamp(
         data.candidateId,
         socket.data.userName || '匿名用户',
-        socket.data.department || '未知部门',
         data.category as string
       );
 

@@ -18,7 +18,7 @@ type GalaSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const STORAGE_KEYS = {
   USER_ID: 'gala_user_id',
   USER_NAME: 'gala_user_name',
-  DEPARTMENT: 'gala_department',
+  SESSION_TOKEN: 'gala_session_token',
 };
 
 // Helper functions for localStorage
@@ -50,7 +50,7 @@ export const useConnectionStore = defineStore('connection', () => {
   const reconnectAttempts = ref(0);
   const userId = ref<string | null>(loadFromStorage(STORAGE_KEYS.USER_ID, null));
   const userName = ref<string | null>(loadFromStorage(STORAGE_KEYS.USER_NAME, null));
-  const department = ref<string | null>(loadFromStorage(STORAGE_KEYS.DEPARTMENT, null));
+  const sessionToken = ref<string | null>(loadFromStorage(STORAGE_KEYS.SESSION_TOKEN, null));
   const votedCategories = ref<VoteCategory[]>([]);
 
   // Computed
@@ -85,6 +85,7 @@ export const useConnectionStore = defineStore('connection', () => {
       reconnectionDelayMax: CONFIG.RECONNECTION_DELAY_MAX_MS,
       timeout: CONFIG.HEARTBEAT_TIMEOUT_MS,
       transports: ['websocket', 'polling'],
+      auth: sessionToken.value ? { token: sessionToken.value } : undefined,
     });
 
     // Connection events
@@ -193,8 +194,8 @@ export const useConnectionStore = defineStore('connection', () => {
       {
         userId: userId.value,
         userName: userName.value || 'Guest',
-        department: department.value || '未知部门',
         role: 'user',
+        sessionToken: sessionToken.value || undefined,
       },
       (response: any) => {
         if (response.success) {
@@ -264,15 +265,17 @@ export const useConnectionStore = defineStore('connection', () => {
   /**
    * Set user info (and persist to localStorage)
    */
-  function setUser(id: string, name: string, dept: string) {
+  function setUser(id: string, name: string, token?: string) {
     userId.value = id;
     userName.value = name;
-    department.value = dept;
+    if (token) {
+      sessionToken.value = token;
+      saveToStorage(STORAGE_KEYS.SESSION_TOKEN, token);
+    }
 
     // Persist to localStorage
     saveToStorage(STORAGE_KEYS.USER_ID, id);
     saveToStorage(STORAGE_KEYS.USER_NAME, name);
-    saveToStorage(STORAGE_KEYS.DEPARTMENT, dept);
 
     // Rejoin if already connected
     if (socket.value?.connected) {
@@ -287,13 +290,13 @@ export const useConnectionStore = defineStore('connection', () => {
     // Clear state
     userId.value = null;
     userName.value = null;
-    department.value = null;
     votedCategories.value = [];
+    sessionToken.value = null;
 
     // Clear localStorage
     localStorage.removeItem(STORAGE_KEYS.USER_ID);
     localStorage.removeItem(STORAGE_KEYS.USER_NAME);
-    localStorage.removeItem(STORAGE_KEYS.DEPARTMENT);
+    localStorage.removeItem(STORAGE_KEYS.SESSION_TOKEN);
 
     // Disconnect socket
     disconnect();
@@ -333,7 +336,7 @@ export const useConnectionStore = defineStore('connection', () => {
     reconnectAttempts,
     userId,
     userName,
-    department,
+    sessionToken,
     votedCategories,
 
     // Computed

@@ -3,6 +3,7 @@ import { voteService } from '../services/vote.service';
 import { voteSubmitSchema } from '@gala/shared/utils';
 import { VOTE_CATEGORIES } from '@gala/shared/types';
 import type { VoteCategory } from '@gala/shared/types';
+import { requireAuth } from '../middleware/auth';
 
 const router: IRouter = Router();
 
@@ -10,10 +11,9 @@ const router: IRouter = Router();
  * POST /api/vote/submit
  * Submit a vote (HTTP fallback for WebSocket)
  */
-router.post('/submit', async (req, res, next) => {
+router.post('/submit', requireAuth, async (req, res, next) => {
   try {
-    // TODO: Get userId from auth middleware
-    const userId = req.headers['x-user-id'] as string;
+    const userId = (req as any).user?.userId as string;
     if (!userId) {
       return res.status(401).json({
         success: false,
@@ -121,9 +121,9 @@ router.get('/results', async (_req, res, next) => {
  * GET /api/vote/status
  * Get user's vote status
  */
-router.get('/status', async (req, res, next) => {
+router.get('/status', requireAuth, async (req, res, next) => {
   try {
-    const userId = req.headers['x-user-id'] as string;
+    const userId = (req as any).user?.userId as string;
     if (!userId) {
       return res.status(401).json({
         success: false,

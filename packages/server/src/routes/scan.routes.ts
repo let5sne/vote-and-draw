@@ -97,19 +97,18 @@ router.post('/scanned', async (req, res, next) => {
  */
 router.post('/confirm', async (req, res, next) => {
   try {
-    const { scanToken, userName, department } = req.body;
+    const { scanToken, userName } = req.body;
 
-    if (!scanToken || !userName || !department) {
+    if (!scanToken || !userName) {
       return res.status(400).json({
         success: false,
-        error: 'scanToken, userName, and department are required',
+        error: 'scanToken and userName are required',
       });
     }
 
     const result = await scanLoginService.confirmLogin(
       scanToken,
-      userName,
-      department
+      userName
     );
 
     if (result.success && result.data) {
@@ -121,7 +120,6 @@ router.post('/confirm', async (req, res, next) => {
         userInfo: {
           userId: result.data.userId,
           userName,
-          department,
           sessionToken: result.data.sessionToken,
         },
       };

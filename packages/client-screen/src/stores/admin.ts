@@ -14,6 +14,7 @@ import type {
 } from '@gala/shared/types';
 import { PRIZE_CONFIG } from '@gala/shared/types';
 import { SOCKET_EVENTS } from '@gala/shared/constants';
+import { ADMIN_TOKEN_KEY } from '../router';
 
 type GalaSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -162,6 +163,8 @@ export const useAdminStore = defineStore('admin', () => {
     isConnecting.value = true;
     restoreState();
 
+    const adminToken = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+
     const socketInstance = io(import.meta.env.VITE_SOCKET_URL || '', {
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -169,6 +172,7 @@ export const useAdminStore = defineStore('admin', () => {
       reconnectionDelayMax: 5000,
       timeout: 10000,
       transports: ['websocket', 'polling'],
+      auth: adminToken ? { token: adminToken } : undefined,
     });
 
     socketInstance.on('connect', () => {
@@ -181,6 +185,7 @@ export const useAdminStore = defineStore('admin', () => {
         userId: 'admin_main',
         userName: 'Admin Console',
         role: 'admin',
+        sessionToken: adminToken || undefined,
       }, () => { });
 
       // Request state sync

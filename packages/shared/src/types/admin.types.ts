@@ -69,7 +69,6 @@ export interface VotingProgram {
 export interface VoteStamp {
   id: string;
   userName: string;
-  department: string;
   ticketType: string;
   x: number;                            // 随机 X 位置 (0-100%)
   y: number;                            // 随机 Y 位置 (0-100%)

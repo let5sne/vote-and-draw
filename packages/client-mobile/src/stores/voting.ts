@@ -152,6 +152,10 @@ export const useVotingStore = defineStore('voting', () => {
       showToast({ message: '请先选择一个奖项', position: 'bottom' });
       return false;
     }
+    if (!connectionStore.sessionToken) {
+      showToast({ message: '请先扫码登录', position: 'bottom' });
+      return false;
+    }
 
     // 检查是否已为该节目投过票（任何奖项）
     const existingAward = getProgramAward(programId);

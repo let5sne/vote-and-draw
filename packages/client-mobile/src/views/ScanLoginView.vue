@@ -14,7 +14,6 @@ const isValidating = ref<boolean>(true);
 const isValid = ref<boolean>(false);
 const isSubmitting = ref<boolean>(false);
 const userName = ref<string>('');
-const department = ref<string>('技术部');
 const errorMessage = ref<string>('');
 
 // API base URL - use LAN IP for mobile access
@@ -22,7 +21,7 @@ const apiUrl = import.meta.env.VITE_API_URL || 'http://192.168.1.5:3000';
 
 // Computed
 const canSubmit = computed(() => {
-  return userName.value.trim().length > 0 && department.value.trim().length > 0;
+  return userName.value.trim().length > 0;
 });
 
 // Validate token on mount
@@ -92,7 +91,6 @@ async function handleSubmit() {
       body: JSON.stringify({
         scanToken: token.value,
         userName: userName.value.trim(),
-        department: department.value.trim(),
       }),
     });
 
@@ -101,8 +99,9 @@ async function handleSubmit() {
 
     if (result.success) {
       // Set user info in connection store
-      const userId = result.data?.sessionToken || `user_${Date.now()}`;
-      connectionStore.setUser(userId, userName.value.trim(), department.value.trim());
+      const userId = result.data?.userId || `user_${Date.now()}`;
+      const sessionToken = result.data?.sessionToken;
+      connectionStore.setUser(userId, userName.value.trim(), sessionToken);
 
       showToast({ message: '登录成功！', type: 'success' });
 
@@ -154,13 +153,6 @@ async function handleSubmit() {
             label="姓名"
             placeholder="请输入您的姓名"
             :rules="[{ required: true, message: '请输入姓名' }]"
-            maxlength="20"
-          />
-          <van-field
-            v-model="department"
-            label="部门"
-            placeholder="请输入您的部门"
-            :rules="[{ required: true, message: '请输入部门' }]"
             maxlength="20"
           />
         </van-cell-group>
