@@ -1,9 +1,13 @@
+import { randomUUID } from 'crypto';
 import { config } from '../config';
 import { logger } from '../utils/logger';
 import { createSessionToken } from '../utils/auth';
+import { redis } from '../config/redis';
 import type { WechatAccessTokenResponse, WechatUserInfo } from '@gala/shared/types';
 
 const SESSION_TOKEN_TTL = 24 * 60 * 60; // 24 hours
+const STATE_TTL = 5 * 60; // 5 minutes
+const STATE_PREFIX = 'wechat_mp:state:';
 
 /**
  * 微信公众号网页授权服务
@@ -45,6 +49,31 @@ class WechatMpService {
       state: state,
     });
     return `${baseUrl}?${params.toString()}#wechat_redirect`;
+  }
+
+  /**
+   * 创建并保存state（防止CSRF）
+   */
+  async createState(): Promise<string> {
+    const state = randomUUID();
+    await redis.setex(`${STATE_PREFIX}${state}`, STATE_TTL, '1');
+    return state;
+  }
+
+  /**
+   * 校验并消费state
+   */
+  async validateState(state: string): Promise<boolean> {
+    try {
+      const key = `${STATE_PREFIX}${state}`;
+      const exists = await redis.get(key);
+      if (!exists) return false;
+      await redis.del(key);
+      return true;
+    } catch (error) {
+      logger.error({ error }, 'Failed to validate WeChat MP state');
+      return false;
+    }
   }
 
   /**

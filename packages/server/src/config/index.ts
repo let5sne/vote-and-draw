@@ -64,6 +64,10 @@ export const config = {
   wechatMp: {
     appId: process.env.WECHAT_MP_APP_ID || '',
     appSecret: process.env.WECHAT_MP_APP_SECRET || '',
+    redirectAllowlist: (process.env.WECHAT_MP_REDIRECT_ALLOWLIST || '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
   },
 } as const;
 
