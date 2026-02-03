@@ -18,6 +18,11 @@ const tourSteps = [
     position: 'center' as const,
   },
   {
+    target: '[data-tour="voting-status"]',
+    content: '请留意这里的投票状态，当显示"投票进行中"时才能开始投票。',
+    position: 'bottom' as const,
+  },
+  {
     target: '[data-tour="voting-dock"]',
     content: '第一步：选择一个奖项。每个奖项只能投给一个节目。',
     position: 'top' as const,
@@ -103,7 +108,7 @@ onMounted(() => {
           <span class="logout-btn" @click="handleLogout">退出</span>
         </div>
         <!-- 中间：投票状态 -->
-        <span class="voting-status" :class="{ active: votingStore.votingOpen }">
+        <span class="voting-status" :class="{ active: votingStore.votingOpen }" data-tour="voting-status">
           <span class="status-dot" :class="{ pulsing: votingStore.votingOpen }"></span>
           {{ votingStatusMessage }}
         </span>
