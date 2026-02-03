@@ -15,7 +15,26 @@
 scp -r company-celebration2 user@your-server:/opt/
 ```
 
-### 2. 配置域名
+### 2. 配置环境变量
+
+复制环境变量模板并配置：
+
+```bash
+cp .env.example .env
+```
+
+编辑 `.env` 文件，配置微信开放平台参数：
+
+```env
+# 微信开放平台配置（必填）
+WECHAT_APP_ID=your_app_id
+WECHAT_APP_SECRET=your_app_secret
+WECHAT_REDIRECT_URI=https://your-domain.com/api/wechat/callback
+```
+
+> 注意：需要在微信开放平台配置授权回调域名（只填域名，不含路径）
+
+### 3. 配置域名
 
 编辑 `deploy/Caddyfile`，将 `your-domain.com` 替换为你的实际域名：
 
@@ -29,7 +48,7 @@ sed -i 's/your-domain.com/你的域名/g' deploy/Caddyfile
 sed -i 's/your-email@example.com/你的邮箱/g' deploy/Caddyfile
 ```
 
-### 3. 构建并启动
+### 4. 构建并启动
 
 ```bash
 docker-compose up -d --build
@@ -37,7 +56,7 @@ docker-compose up -d --build
 
 Caddy 会自动申请和管理 SSL 证书，无需手动配置。
 
-### 4. 查看日志
+### 5. 查看日志
 
 ```bash
 docker-compose logs -f
