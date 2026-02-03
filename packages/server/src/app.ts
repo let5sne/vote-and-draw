@@ -3,6 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import path from 'path';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
 import { config } from './config';
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
@@ -11,6 +13,12 @@ import voteRoutes from './routes/vote.routes';
 import adminRoutes from './routes/admin.routes';
 import scanRoutes from './routes/scan.routes';
 import wechatRoutes from './routes/wechat.routes';
+import wechatMpRoutes from './routes/wechat-mp.routes';
+import publicRoutes from './routes/public.routes';
+
+// ES Module __dirname equivalent
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 export const app: Application = express();
 
@@ -65,6 +73,8 @@ app.use('/api/vote', voteRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/scan', scanRoutes);
 app.use('/api/wechat', wechatRoutes);
+app.use('/api/mp', wechatMpRoutes);
+app.use('/api/public', publicRoutes);
 
 // 404 handler
 app.use((_req, res) => {
