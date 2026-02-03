@@ -2,59 +2,59 @@
     "programs": [
         {
             "id": "p1",
-            "name": "龙腾四海",
-            "teamName": "市场部",
-            "performer": "张三、李四",
+            "name": "青苹果乐园",
+            "teamName": "",
+            "performer": "",
             "order": 1,
-            "remark": "大型民族舞表演，融合了古典与现代元素，展现龙的精神。"
+            "remark": ""
         },
         {
             "id": "p2",
-            "name": "金马奔腾",
-            "teamName": "技术部",
-            "performer": "王五、赵六",
+            "name": "五百年桑田沧海",
+            "teamName": "",
+            "performer": "",
             "order": 2,
-            "remark": "动感的现代舞，充满力量与节奏感。"
+            "remark": ""
         },
         {
             "id": "p3",
-            "name": "春风得意",
-            "teamName": "人力资源部",
-            "performer": "刘七、陈八",
+            "name": "我的中国心",
+            "teamName": "",
+            "performer": "",
             "order": 3,
-            "remark": "温馨的情景剧，讲述了职场中的温暖瞬间。"
+            "remark": ""
         },
         {
             "id": "p4",
-            "name": "鸿运当头",
-            "teamName": "财务部",
-            "performer": "周九、吴十",
+            "name": "萍聚",
+            "teamName": "",
+            "performer": "",
             "order": 4,
-            "remark": "精彩的杂技表演，寓意新年鸿运连连。"
+            "remark": ""
         },
         {
             "id": "p5",
-            "name": "马到成功",
-            "teamName": "运营部",
-            "performer": "郑十一、冯十二",
+            "name": "追光而行，共赴新程",
+            "teamName": "",
+            "performer": "",
             "order": 5,
-            "remark": "热血沸腾的多人合唱，充满了前进的动力。"
+            "remark": ""
         },
         {
             "id": "p6",
-            "name": "一马当先",
-            "teamName": "产品部",
-            "performer": "孙十三、杨十四",
+            "name": "粉红色的回忆",
+            "teamName": "",
+            "performer": "",
             "order": 6,
-            "remark": "极具创意的光影秀，探索未来科技的可能。"
+            "remark": ""
         },
         {
             "id": "p7",
-            "name": "万马奔腾",
-            "teamName": "设计部",
-            "performer": "何十五、林十六",
+            "name": "敬业狂想曲",
+            "teamName": "",
+            "performer": "",
             "order": 7,
-            "remark": "大合唱，展现团队的凝聚力和向心力。"
+            "remark": ""
         }
     ],
     "awards": [

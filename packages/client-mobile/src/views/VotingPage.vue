@@ -37,7 +37,7 @@ onMounted(async () => {
     <header class="page-header">
       <h1 class="page-title">节目投票</h1>
       <p class="page-subtitle">
-        已使用 {{ votingStore.usedTickets.length }}/7 枚印章
+        已使用 {{ votingStore.usedTicketCount }}/{{ votingStore.totalTicketCount }} 枚印章
       </p>
       <ConnectionStatus />
     </header>
