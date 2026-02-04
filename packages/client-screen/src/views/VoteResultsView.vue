@@ -2,10 +2,12 @@
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAdminStore } from '../stores/admin';
+import { useDisplayStore } from '../stores/display';
 import { TICKET_TYPES } from '@gala/shared/constants';
 
 const router = useRouter();
 const admin = useAdminStore();
+const displayStore = useDisplayStore();
 
 function goBack() {
   router.push('/');
@@ -80,12 +82,9 @@ onMounted(() => {
   <div class="vote-results-view">
     <!-- Header -->
     <header class="header">
-      <button class="back-btn" @click="goBack">← 返回</button>
-      <h1 class="title gold-text">结果展示</h1>
-      <div class="status-indicator">
-        <span class="dot" :class="admin.isConnected ? 'online' : 'offline'"></span>
-        {{ admin.isConnected ? '已连接' : '连接中...' }}
-      </div>
+      <div class="header-placeholder"></div>
+      <h1 class="title gold-text">{{ displayStore.eventTitle }}</h1>
+      <div class="header-placeholder"></div>
     </header>
 
     <!-- Results grid - 7 award categories -->
@@ -180,30 +179,8 @@ onMounted(() => {
     text-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
 
-  .status-indicator {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.8);
-    background: rgba(0, 0, 0, 0.2);
-    padding: 8px 16px;
-    border-radius: 20px;
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-
-      &.online {
-        background: #4ade80;
-        box-shadow: 0 0 12px #4ade80;
-      }
-
-      &.offline {
-        background: #94a3b8;
-      }
-    }
+  .header-placeholder {
+    width: 80px; // Balance the back button
   }
 }
 

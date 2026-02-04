@@ -2,12 +2,14 @@
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSocketClient } from '../composables/useSocketClient';
+import { useDisplayStore } from '../stores/display';
 import { LotteryMachine, type Participant, type LotteryPhase } from '../pixi/LotteryMachine';
 import type { AdminState } from '@gala/shared/types';
 import { SOCKET_EVENTS } from '@gala/shared/constants';
 
 const router = useRouter();
 const { isConnected, onlineUsers, adminState, onAdminStateChange } = useSocketClient();
+const displayStore = useDisplayStore();
 
 // Pixi canvas ref
 const canvasRef = ref<HTMLCanvasElement | null>(null);
@@ -287,21 +289,19 @@ onUnmounted(() => {
     <div class="overlay-ui">
       <!-- Header -->
       <header class="header">
-        <button class="back-btn" @click="goBack">← 返回</button>
         <div class="round-indicator">
           <span class="round-label">第 {{ currentRound }} 轮</span>
           <span v-if="currentRound === 4" class="filter-badge">🐴 马年限定</span>
         </div>
+        <h1 class="title gold-text">{{ displayStore.eventTitle }}</h1>
         <div class="status">
           <span class="online-count">{{ onlineUsers }} 人在线</span>
-          <span class="connection-dot" :class="{ connected: isConnected }"></span>
         </div>
       </header>
 
       <!-- Prize Display -->
       <div class="prize-display" :class="{ hidden: currentPhase === 'storm' }">
         <div class="prize-badge">
-          <span class="prize-level">{{ currentPrize.level }}</span>
           <span class="prize-name">{{ currentPrize.name }}</span>
         </div>
       </div>
@@ -376,23 +376,14 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 30px 50px;
+  padding: 30px 60px;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, transparent 100%);
 
-  .back-btn {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid $color-gold;
-    color: $color-gold;
-    padding: 10px 20px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 16px;
-    transition: all $transition-fast;
-    backdrop-filter: blur(10px);
-
-    &:hover {
-      background: rgba($color-gold, 0.2);
-    }
+  .title {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
 
   .round-indicator {
@@ -401,13 +392,15 @@ onUnmounted(() => {
     gap: 12px;
 
     .round-label {
-      font-size: 24px;
+      font-size: 36px;
       color: $color-gold;
       font-weight: bold;
+      text-shadow: $glow-gold;
+      letter-spacing: 2px;
     }
 
     .filter-badge {
-      padding: 6px 12px;
+      padding: 4px 10px;
       background: rgba($color-gold, 0.2);
       border: 1px solid $color-gold;
       border-radius: 20px;
@@ -424,19 +417,6 @@ onUnmounted(() => {
     .online-count {
       color: $color-text-muted;
       font-size: 18px;
-    }
-
-    .connection-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #666;
-      transition: background 0.3s;
-
-      &.connected {
-        background: #4ade80;
-        box-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
-      }
     }
   }
 }
@@ -462,17 +442,11 @@ onUnmounted(() => {
     border-radius: 16px;
     backdrop-filter: blur(10px);
 
-    .prize-level {
-      font-size: 24px;
-      color: $color-gold;
-      margin-bottom: 8px;
-      text-shadow: $glow-gold;
-    }
-
     .prize-name {
-      font-size: 36px;
-      color: $color-text-light;
+      font-size: 40px;
+      color: $color-gold;
       font-weight: bold;
+      text-shadow: $glow-gold;
     }
   }
 }

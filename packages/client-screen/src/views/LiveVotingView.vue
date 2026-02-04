@@ -81,19 +81,19 @@ onUnmounted(() => {
   <div class="live-voting-view">
     <!-- 头部信息栏 -->
     <header class="header">
-      <button class="back-btn" @click="goBack">← 返回</button>
-      <h1 class="title">实时投票</h1>
-      <div class="header-right">
+      <div class="header-left">
         <div class="vote-counter">
           <span class="counter-label">总票数</span>
           <span class="counter-value">{{ formattedVotes }}</span>
         </div>
+      </div>
+      <h1 class="title gold-text">{{ displayStore.eventTitle }}</h1>
+      <div class="header-right">
         <div class="status">
           <span class="status-badge" :class="{ open: votingOpen }">
             {{ votingOpen ? '投票进行中' : '投票未开始' }}
           </span>
           <span class="online-count">{{ displayStore.onlineUsers }} 人在线</span>
-          <span class="connection-dot" :class="{ connected: displayStore.isConnected }"></span>
         </div>
       </div>
     </header>
@@ -139,47 +139,22 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 60px;
-  position: relative;
-  z-index: 100;
-  background: rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba($color-gold, 0.2);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
-  flex-wrap: wrap;
-  gap: 20px;
-
-  .back-btn {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba($color-gold, 0.5);
-    color: $color-gold;
-    padding: 10px 24px;
-    border-radius: 30px;
-    cursor: pointer;
-    font-size: 14px;
-    transition: all $transition-fast;
-
-    &:hover {
-      background: rgba($color-gold, 0.2);
-      transform: translateX(-4px);
-    }
-  }
+  padding: 30px 60px;
+  flex-shrink: 0;
+  z-index: 10;
 
   .title {
     font-size: 48px;
-    font-family: 'SimSun', 'Songti SC', serif;
     font-weight: 800;
-    color: #fff;
-    letter-spacing: 12px;
-    margin: 0;
-    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    letter-spacing: 4px;
+    text-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
 
+  .header-left,
   .header-right {
     display: flex;
     align-items: center;
-    gap: 32px;
-    flex-wrap: wrap;
+    gap: 16px;
   }
 
   .vote-counter {
@@ -234,18 +209,6 @@ onUnmounted(() => {
     .online-count {
       font-size: 14px;
       color: rgba(255, 255, 255, 0.7);
-    }
-
-    .connection-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #475569;
-
-      &.connected {
-        background: #4ade80;
-        box-shadow: 0 0 10px #4ade80;
-      }
     }
   }
 }
