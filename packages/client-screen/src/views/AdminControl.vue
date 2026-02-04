@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAdminStore } from '../stores/admin';
 import { PRIZE_CONFIG } from '@gala/shared/types';
@@ -37,6 +37,20 @@ function debounceLeading<T extends (...args: any[]) => void>(fn: T, delay: numbe
 const router = useRouter();
 const admin = useAdminStore();
 const adminToken = () => localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+
+// Event title editing
+const editingEventTitle = ref(admin.eventTitle);
+
+// 监听服务器同步的 eventTitle，确保刷新后显示正确的值
+watch(() => admin.eventTitle, (newTitle) => {
+  editingEventTitle.value = newTitle;
+}, { immediate: true });
+
+function saveEventTitle() {
+  if (editingEventTitle.value && editingEventTitle.value !== admin.eventTitle) {
+    admin.setEventTitle(editingEventTitle.value);
+  }
+}
 
 function getAdminHeaders(extra?: Record<string, string>) {
   return {
@@ -398,7 +412,7 @@ function handleLogout() {
 }
 
 // Phase control
-function setPhase(phase: 'IDLE' | 'VOTING' | 'LOTTERY' | 'RESULTS' | 'LOTTERY_RESULTS') {
+function setPhase(phase: 'IDLE' | 'VOTING' | 'LOTTERY' | 'RESULTS' | 'LOTTERY_RESULTS' | 'CHECKIN_WALL') {
   admin.setPhase(phase);
 }
 
@@ -615,6 +629,7 @@ const phaseLabel = computed(() => {
     case 'LOTTERY': return '抽奖中';
     case 'RESULTS': return '结果展示';
     case 'LOTTERY_RESULTS': return '抽奖结果';
+    case 'CHECKIN_WALL': return '签到墙';
     default: return '未知';
   }
 });
@@ -1057,6 +1072,22 @@ onMounted(() => {
         </div>
 
         <div class="section-body">
+          <!-- Event Title -->
+          <div class="control-group">
+            <h4>活动名称</h4>
+            <div class="input-group">
+              <input
+                type="text"
+                v-model="editingEventTitle"
+                class="text-input"
+                placeholder="输入活动名称"
+                @blur="saveEventTitle"
+                @keyup.enter="saveEventTitle"
+              />
+              <button class="ctrl-btn primary" @click="saveEventTitle">保存</button>
+            </div>
+          </div>
+
           <!-- Display Mode -->
           <div class="control-group">
             <h4>显示模式</h4>
@@ -1095,6 +1126,13 @@ onMounted(() => {
                 @click="setPhase('LOTTERY_RESULTS')"
               >
                 抽奖结果
+              </button>
+              <button
+                class="ctrl-btn"
+                :class="{ active: admin.systemPhase === 'CHECKIN_WALL' }"
+                @click="setPhase('CHECKIN_WALL')"
+              >
+                签到墙
               </button>
             </div>
           </div>
@@ -1741,6 +1779,34 @@ $admin-danger: #ef4444;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+// Input Groups
+.input-group {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.text-input {
+  flex: 1;
+  padding: 10px 16px;
+  font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: $admin-text;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+
+  &:focus {
+    border-color: $admin-primary;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &::placeholder {
+    color: rgba(255, 255, 255, 0.4);
+  }
 }
 
 .ctrl-btn {

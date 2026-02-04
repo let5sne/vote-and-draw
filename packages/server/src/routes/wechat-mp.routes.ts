@@ -1,9 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { wechatMpService } from '../services/wechat-mp.service';
+import { avatarService } from '../services/avatar.service';
 import { config } from '../config';
 import { logger } from '../utils/logger';
+import { redis } from '../config/redis';
 
 const router = Router();
+
+const CHECKIN_USERS_KEY = 'checkin:users';
 
 /**
  * GET /api/mp/auth-url
@@ -144,5 +148,92 @@ function isRedirectAllowed(redirectUri: string): boolean {
     return false;
   }
 }
+
+/**
+ * POST /api/mp/upgrade-auth
+ * 升级授权获取用户头像（snsapi_userinfo）
+ */
+router.post('/upgrade-auth', async (req: Request, res: Response) => {
+  try {
+    const { code, state, userId } = req.body;
+
+    if (!code || !state || !userId) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required parameters',
+      });
+    }
+
+    if (!wechatMpService.isConfigured()) {
+      return res.json({
+        success: false,
+        error: 'WeChat MP not configured',
+      });
+    }
+
+    const isValidState = await wechatMpService.validateState(state);
+    if (!isValidState) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid or expired state',
+      });
+    }
+
+    // 获取 access_token
+    const tokenResult = await wechatMpService.getAccessToken(code);
+    if (!tokenResult.success || !tokenResult.data) {
+      return res.json({
+        success: false,
+        error: tokenResult.error || 'Failed to get access token',
+      });
+    }
+
+    // 获取用户信息（包含头像）
+    const userInfo = await wechatMpService.getUserInfo(
+      tokenResult.data.accessToken,
+      tokenResult.data.openid
+    );
+
+    if (!userInfo || !userInfo.headimgurl) {
+      return res.json({
+        success: false,
+        error: 'Failed to get user info',
+      });
+    }
+
+    // 下载头像到本地
+    const localAvatar = await avatarService.downloadAvatar(userId, userInfo.headimgurl);
+
+    if (!localAvatar) {
+      return res.json({
+        success: false,
+        error: 'Failed to download avatar',
+      });
+    }
+
+    // 更新签到用户信息
+    const existingData = await redis.hget(CHECKIN_USERS_KEY, userId);
+    const userData = existingData ? JSON.parse(existingData) : { id: userId, name: userInfo.nickname };
+    userData.avatar = localAvatar;
+    userData.nickname = userInfo.nickname;
+    await redis.hset(CHECKIN_USERS_KEY, userId, JSON.stringify(userData));
+
+    logger.info({ userId, avatar: localAvatar }, 'User avatar updated');
+
+    return res.json({
+      success: true,
+      data: {
+        avatar: localAvatar,
+        nickname: userInfo.nickname,
+      },
+    });
+  } catch (error) {
+    logger.error({ error }, 'Failed to upgrade auth');
+    return res.status(500).json({
+      success: false,
+      error: 'Internal server error',
+    });
+  }
+});
 
 export default router;

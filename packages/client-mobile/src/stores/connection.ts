@@ -284,7 +284,7 @@ export const useConnectionStore = defineStore('connection', () => {
   }
 
   /**
-   * Logout and clear stored user info
+   * Logout and clear all stored data
    */
   function logout() {
     // Clear state
@@ -293,10 +293,25 @@ export const useConnectionStore = defineStore('connection', () => {
     votedCategories.value = [];
     sessionToken.value = null;
 
-    // Clear localStorage
-    localStorage.removeItem(STORAGE_KEYS.USER_ID);
-    localStorage.removeItem(STORAGE_KEYS.USER_NAME);
-    localStorage.removeItem(STORAGE_KEYS.SESSION_TOKEN);
+    // Clear all localStorage
+    localStorage.clear();
+
+    // Clear sessionStorage
+    sessionStorage.clear();
+
+    // Clear service worker cache (PWA)
+    if ('caches' in window) {
+      caches.keys().then((names) => {
+        names.forEach((name) => caches.delete(name));
+      });
+    }
+
+    // Unregister service workers
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        registrations.forEach((registration) => registration.unregister());
+      });
+    }
 
     // Disconnect socket
     disconnect();

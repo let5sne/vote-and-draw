@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, nextTick } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { useVotingStore } from '../stores/voting';
 import { useConnectionStore } from '../stores/connection';
-import { showConfirmDialog } from 'vant';
+import { showConfirmDialog, showToast } from 'vant';
 import VotingDock from '../components/VotingDock.vue';
 import ProgramCard from '../components/ProgramCard.vue';
 import OnboardingTour from '../components/OnboardingTour.vue';
@@ -42,6 +42,80 @@ const tourSteps = [
 const router = useRouter();
 const votingStore = useVotingStore();
 const connectionStore = useConnectionStore();
+
+// 头像相关状态
+const userAvatar = ref<string | null>(null);
+const isLoadingAvatar = ref(false);
+
+// 获取头像授权
+async function handleAvatarClick() {
+  if (isLoadingAvatar.value) return;
+
+  // 如果已有头像，不做处理
+  if (userAvatar.value) return;
+
+  isLoadingAvatar.value = true;
+  try {
+    // 获取 snsapi_userinfo 授权 URL
+    const apiUrl = import.meta.env.VITE_API_URL || '';
+    const currentUrl = window.location.href.split('?')[0];
+    const res = await fetch(`${apiUrl}/api/mp/auth-url?scope=snsapi_userinfo&redirect_uri=${encodeURIComponent(currentUrl)}`);
+    const data = await res.json();
+
+    if (data.success && data.data?.authUrl) {
+      // 保存 state 到 localStorage
+      localStorage.setItem('avatar_auth_state', data.data.state);
+      // 跳转到微信授权页面
+      window.location.href = data.data.authUrl;
+    } else {
+      showToast('获取授权链接失败');
+    }
+  } catch (error) {
+    console.error('Failed to get auth URL:', error);
+    showToast('网络错误');
+  } finally {
+    isLoadingAvatar.value = false;
+  }
+}
+
+// 处理授权回调
+async function handleAuthCallback() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const code = urlParams.get('code');
+  const state = urlParams.get('state');
+  const savedState = localStorage.getItem('avatar_auth_state');
+
+  if (code && state && savedState === state) {
+    localStorage.removeItem('avatar_auth_state');
+    // 清除 URL 参数
+    window.history.replaceState({}, '', window.location.pathname);
+
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${apiUrl}/api/mp/upgrade-auth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          state,
+          userId: connectionStore.userId,
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.data?.avatar) {
+        userAvatar.value = data.data.avatar;
+        showToast('头像获取成功');
+      }
+    } catch (error) {
+      console.error('Failed to upgrade auth:', error);
+    }
+  }
+}
+
+// 跳转到摇一摇页面
+function goToShake() {
+  router.push('/shake');
+}
 
 // Use server-synced programs from voting store
 const programs = computed(() => {
@@ -87,6 +161,8 @@ onMounted(() => {
   if (!connectionStore.isConnected) {
     connectionStore.connect();
   }
+  // 处理头像授权回调
+  handleAuthCallback();
   // Start onboarding tour if not completed
   if (shouldShowTour.value) {
     nextTick(() => {
@@ -102,10 +178,19 @@ onMounted(() => {
     <div class="sticky-header">
       <!-- Header: 单行布局 -->
       <header class="page-header">
-        <!-- 左侧：昵称 + 退出 -->
+        <!-- 左侧：头像 + 昵称 + 退出 -->
         <div class="header-left">
-          <span class="user-name">{{ connectionStore.userName || '访客' }}</span>
-          <span class="logout-btn" @click="handleLogout">退出</span>
+          <div class="avatar-wrapper" @click="handleAvatarClick">
+            <img v-if="userAvatar" :src="userAvatar" class="user-avatar" alt="头像" />
+            <div v-else class="avatar-placeholder" :class="{ loading: isLoadingAvatar }">
+              <span v-if="!isLoadingAvatar">+</span>
+              <span v-else class="loading-spinner"></span>
+            </div>
+          </div>
+          <div class="user-info">
+            <span class="user-name">{{ connectionStore.userName || '访客' }}</span>
+            <span class="logout-btn" @click="handleLogout">退出</span>
+          </div>
         </div>
         <!-- 中间：投票状态 -->
         <span class="voting-status" :class="{ active: votingStore.votingOpen }" data-tour="voting-status">
@@ -143,6 +228,12 @@ onMounted(() => {
 
     <!-- Voting Dock -->
     <VotingDock />
+
+    <!-- 摇一摇悬浮按钮 (暂时隐藏) -->
+    <!-- <button class="shake-fab" @click="goToShake">
+      <span class="shake-icon">🎉</span>
+      <span class="shake-label">摇一摇</span>
+    </button> -->
 
     <!-- Onboarding Tour -->
     <OnboardingTour
@@ -184,9 +275,58 @@ onMounted(() => {
 
 .header-left {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 80px;
+}
+
+.avatar-wrapper {
+  cursor: pointer;
+}
+
+.user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid $color-gold;
+}
+
+.avatar-placeholder {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px dashed rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 18px;
+  transition: all 0.2s;
+
+  &:active {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  &.loading {
+    border-color: $color-gold;
+  }
+}
+
+.loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: $color-gold;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.user-info {
+  display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 60px;
 }
 
 .voting-status {
@@ -271,6 +411,46 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: $spacing-lg;
+}
+
+// 摇一摇悬浮按钮
+.shake-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 180px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, $color-gold 0%, #d4a84b 100%);
+  border: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 100;
+  transition: transform 0.2s, box-shadow 0.2s;
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+.shake-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.shake-label {
+  font-size: 10px;
+  color: #1a0a0a;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 @keyframes pulse-dot {

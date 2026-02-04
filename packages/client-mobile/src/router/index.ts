@@ -28,6 +28,11 @@ const router = createRouter({
       name: 'scan-login',
       component: () => import('../views/ScanLoginView.vue'),
     },
+    {
+      path: '/shake',
+      name: 'shake',
+      component: () => import('../views/ShakeView.vue'),
+    },
   ],
 });
 

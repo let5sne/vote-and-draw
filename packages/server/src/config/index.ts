@@ -1,4 +1,16 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+// ES module compatible __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Load .env from server package directory
+const envPath = resolve(__dirname, '../../.env');
+console.log('[Config] Loading .env from:', envPath);
+const result = dotenv.config({ path: envPath });
+console.log('[Config] MOBILE_CLIENT_URL:', process.env.MOBILE_CLIENT_URL);
 
 export const config = {
   // Server

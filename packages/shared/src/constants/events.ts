@@ -29,6 +29,7 @@ export const SOCKET_EVENTS = {
 
   // Admin control events
   ADMIN_PHASE_CHANGE: 'admin:phase_change',
+  ADMIN_EVENT_TITLE_UPDATE: 'admin:event_title_update',
   ADMIN_VOTING_CONTROL: 'admin:voting_control',
   ADMIN_LOTTERY_CONTROL: 'admin:lottery_control',
   ADMIN_EMERGENCY_RESET: 'admin:emergency_reset',
@@ -43,6 +44,19 @@ export const SOCKET_EVENTS = {
   // QR code display control events
   DISPLAY_SHOW_ENTRY_QR: 'display:show_entry_qr',
   DISPLAY_HIDE_QR: 'display:hide_qr',
+
+  // Checkin wall events
+  CHECKIN_USER_JOIN: 'checkin:user_join',
+  CHECKIN_USER_UPDATE: 'checkin:user_update',
+  CHECKIN_WALL_SYNC: 'checkin:wall_sync',
+
+  // Shake events
+  SHAKE_COUNT: 'shake:count',
+  SHAKE_UPDATE: 'shake:update',
+  SHAKE_LEADERBOARD: 'shake:leaderboard',
+
+  // Avatar events
+  AVATAR_UPDATED: 'avatar:updated',
 } as const;
 
 export const SOCKET_ROOMS = {

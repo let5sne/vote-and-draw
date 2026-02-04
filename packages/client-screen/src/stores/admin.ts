@@ -31,6 +31,7 @@ export const useAdminStore = defineStore('admin', () => {
 
   // Admin State (mirrors server state)
   const systemPhase = ref<SystemPhase>('IDLE');
+  const eventTitle = ref('公司2026年会');
   const votingOpen = ref(false);
   const votingPaused = ref(false);
   const totalVotes = ref(0);
@@ -232,6 +233,7 @@ export const useAdminStore = defineStore('admin', () => {
 
   function syncFromServer(state: AdminState) {
     systemPhase.value = state.systemPhase;
+    eventTitle.value = state.eventTitle || '公司2026年会';
     votingOpen.value = state.voting.subPhase === 'OPEN';
     votingPaused.value = state.voting.subPhase === 'PAUSED';
     totalVotes.value = state.voting.totalVotes;
@@ -271,6 +273,23 @@ export const useAdminStore = defineStore('admin', () => {
         lastActionTime.value = Date.now();
       } else {
         lastError.value = response.message || 'Failed to change phase';
+      }
+    });
+  }
+
+  function setEventTitle(title: string) {
+    if (!socket.value?.connected) return;
+    pendingAction.value = 'event_title_update';
+
+    socket.value.emit(SOCKET_EVENTS.ADMIN_EVENT_TITLE_UPDATE as any, {
+      title,
+    }, (response: any) => {
+      pendingAction.value = null;
+      if (response.success) {
+        eventTitle.value = title;
+        lastActionTime.value = Date.now();
+      } else {
+        lastError.value = response.message || 'Failed to update event title';
       }
     });
   }
@@ -420,6 +439,7 @@ export const useAdminStore = defineStore('admin', () => {
 
     // State
     systemPhase,
+    eventTitle,
     votingOpen,
     votingPaused,
     totalVotes,
@@ -448,6 +468,7 @@ export const useAdminStore = defineStore('admin', () => {
     connect,
     disconnect,
     setPhase,
+    setEventTitle,
     controlVoting,
     controlLottery,
     emergencyReset,

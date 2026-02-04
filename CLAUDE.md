@@ -101,6 +101,19 @@ VITE_API_URL=https://your-domain.com
 
 ---
 
+## 本地调试
+
+需要使用生产域名进行本地调试（如微信授权）时，使用 `/dev-tunnel` skill：
+
+```
+/dev-tunnel start   # 启动本地调试模式
+/dev-tunnel stop    # 恢复生产环境
+```
+
+详见 `.claude/skills/dev-tunnel/SKILL.md`
+
+---
+
 ## 开发规范
 
 ### 类型定义

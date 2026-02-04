@@ -8,6 +8,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     ConnectionStatus: typeof import('./components/ConnectionStatus.vue')['default']
+    OnboardingTour: typeof import('./components/OnboardingTour.vue')['default']
     Postmark: typeof import('./components/Postmark.vue')['default']
     ProgramCard: typeof import('./components/ProgramCard.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

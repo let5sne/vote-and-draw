@@ -57,6 +57,12 @@ const router = createRouter({
       component: () => import('../views/HorseRaceView.vue'),
       meta: { title: '年会大屏 - 赛马热度' },
     },
+    {
+      path: '/screen/checkin-wall',
+      name: 'screen-checkin-wall',
+      component: () => import('../views/CheckinWallView.vue'),
+      meta: { title: '年会大屏 - 签到墙' },
+    },
 
     // Legacy routes (redirect to new paths)
     { path: '/voting', redirect: '/screen/voting' },

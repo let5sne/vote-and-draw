@@ -173,6 +173,22 @@ class AdminService extends EventEmitter {
     }
   }
 
+
+  /**
+   * Update event title
+   */
+  async setEventTitle(title: string): Promise<{ success: boolean; message?: string }> {
+    try {
+      this.state.eventTitle = title;
+      await this.saveState();
+      logger.info({ title }, 'Event title updated');
+      return { success: true };
+    } catch (error) {
+      logger.error({ error, title }, 'Failed to update event title');
+      return { success: false, message: 'Failed to update event title' };
+    }
+  }
+
   /**
    * Control voting state
    */
@@ -439,13 +455,13 @@ class AdminService extends EventEmitter {
           const winners = this.pickRandomWinners();
           this.state.lottery.subPhase = 'REVEAL';
           this.state.lottery.currentWinners = winners;
-          
+
           // Persist winners to database
           await this.persistLotteryResults(winners);
-          
-          // Auto-play fanfare music
+
+          // Auto-play reveal music - horse for round 4, fanfare for others
           this.state.music.isPlaying = true;
-          this.state.music.track = 'fanfare';
+          this.state.music.track = this.state.lottery.round === 4 ? 'horse' : 'fanfare';
           // After reveal animation, set to COMPLETE and stop music
           setTimeout(() => {
             this.state.lottery.subPhase = 'COMPLETE';
@@ -580,7 +596,7 @@ class AdminService extends EventEmitter {
       const prizeLevel = this.state.lottery.prizeLevel;
       const prizeName = this.state.lottery.prizeName;
       const round = this.state.lottery.round;
-      
+
       // Create draw results in database
       await prisma.drawResult.createMany({
         data: winners.map(winner => ({

@@ -38,8 +38,9 @@ class ScanLoginService {
       );
 
       // Generate QR code URL (mobile client will access this)
+      // Add timestamp to bypass WeChat WebView cache
       const baseUrl = config.mobileClientUrl || 'http://localhost:5174';
-      const qrCodeUrl = `${baseUrl}/scan-login?token=${scanToken}`;
+      const qrCodeUrl = `${baseUrl}/scan-login?token=${scanToken}&t=${Date.now()}`;
 
       logger.info({ scanToken, pcSocketId }, 'Scan token generated');
 

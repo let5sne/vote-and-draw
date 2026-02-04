@@ -1,6 +1,7 @@
 import { Router, IRouter } from 'express';
 import { prizeConfigService } from '../services/prize-config.service';
 import { participantService } from '../services/participant.service';
+import { adminService } from '../services/admin.service';
 
 const router: IRouter = Router();
 
@@ -35,6 +36,22 @@ router.get('/participants', (_req, res, next) => {
         tagDistribution: stats.tagDistribution,
         participants,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/public/lottery/results
+ * Public read-only lottery results (for screen display)
+ */
+router.get('/lottery/results', async (_req, res, next) => {
+  try {
+    const results = await adminService.getLotteryResults();
+    return res.json({
+      success: true,
+      data: results,
     });
   } catch (error) {
     next(error);

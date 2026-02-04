@@ -4,7 +4,7 @@
 // System Phase State Machine
 // ============================================================================
 
-export type SystemPhase = 'IDLE' | 'VOTING' | 'LOTTERY' | 'RESULTS' | 'LOTTERY_RESULTS';
+export type SystemPhase = 'IDLE' | 'VOTING' | 'LOTTERY' | 'RESULTS' | 'LOTTERY_RESULTS' | 'CHECKIN_WALL';
 
 export type VotingSubPhase = 'CLOSED' | 'OPEN' | 'PAUSED';
 
@@ -23,6 +23,7 @@ export type LotteryRound = 1 | 2 | 3 | 4;
 
 export interface AdminState {
   systemPhase: SystemPhase;
+  eventTitle: string;
   voting: VotingState;
   lottery: LotteryState;
   music: MusicState;
@@ -96,7 +97,7 @@ export interface LotteryWinner {
 
 export interface MusicState {
   isPlaying: boolean;
-  track: 'bgm' | 'lottery' | 'fanfare' | 'award' | 'none';
+  track: 'bgm' | 'lottery' | 'fanfare' | 'award' | 'horse' | 'none';
   volume: number;
 }
 
@@ -174,6 +175,7 @@ export const DEFAULT_PROGRAMS: VotingProgram[] = [
 
 export const INITIAL_ADMIN_STATE: AdminState = {
   systemPhase: 'IDLE',
+  eventTitle: '公司2026年会',
   voting: {
     subPhase: 'CLOSED',
     totalVotes: 0,

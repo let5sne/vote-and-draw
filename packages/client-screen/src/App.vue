@@ -16,6 +16,7 @@ const modeRoutes: Record<string, string> = {
   'draw': '/screen/draw',
   'results': '/screen/results',
   'lottery_results': '/screen/lottery-results',
+  'checkin_wall': '/screen/checkin-wall',
 };
 
 // Unlock audio playback (required by browser autoplay policy)
