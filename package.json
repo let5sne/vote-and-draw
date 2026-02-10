@@ -1,9 +1,25 @@
 {
-  "name": "company-celebration2",
+  "name": "vote-and-draw",
   "version": "1.0.0",
-  "private": true,
+  "description": "Interactive lottery and voting platform for events and celebrations",
+  "private": false,
   "packageManager": "pnpm@9.15.0",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/vote-and-draw.git"
+  },
+  "keywords": [
+    "lottery",
+    "voting",
+    "raffle",
+    "event",
+    "celebration",
+    "interactive",
+    "realtime",
+    "websocket"
+  ],
+  "license": "MIT",
   "scripts": {
     "start": "pnpm -r --parallel run dev",
     "stop": "for port in 3000 5173 5174; do lsof -ti :$port | xargs kill -9 2>/dev/null; done || true",

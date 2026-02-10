@@ -11,7 +11,7 @@ We take the security of this project seriously. If you discover a security vulne
 Instead, please report them via one of the following methods:
 
 1. **Email**: Send details to [your-security-email@example.com]
-2. **GitHub Security Advisory**: Use the [GitHub Security Advisory](https://github.com/your-username/company-celebration/security/advisories/new) feature
+2. **GitHub Security Advisory**: Use the [GitHub Security Advisory](https://github.com/your-username/vote-and-draw/security/advisories/new) feature
 
 ### What to Include
 

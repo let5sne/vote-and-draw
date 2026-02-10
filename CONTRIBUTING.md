@@ -14,8 +14,8 @@ Thank you for your interest in contributing! This document provides guidelines f
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-username/company-celebration.git
-   cd company-celebration
+   git clone https://github.com/your-username/vote-and-draw.git
+   cd vote-and-draw
    ```
 
 2. **Install dependencies**
@@ -147,7 +147,7 @@ Include:
 
 ## Questions?
 
-- Open a [Discussion](https://github.com/your-username/company-celebration/discussions)
-- Check existing [Issues](https://github.com/your-username/company-celebration/issues)
+- Open a [Discussion](https://github.com/your-username/vote-and-draw/discussions)
+- Check existing [Issues](https://github.com/your-username/vote-and-draw/issues)
 
 Thank you for contributing! 🎉
