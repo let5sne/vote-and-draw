@@ -1,11 +1,11 @@
 {
-    email let5sne@gmail.com
+    email your-email@example.com
 }
 
-2026.cptp.let5see.xyz {
-    # WeChat verification file
-    handle /A6e75lM1ge.txt {
-        respond "3a5d2d7f410fbcbc32e3c222b2cf28bf"
+your-domain.com {
+    # WeChat verification file (replace with your actual verification file)
+    handle /YOUR_VERIFICATION_FILE.txt {
+        respond "YOUR_VERIFICATION_CODE"
     }
 
     # Screen client → local dev server via tunnel

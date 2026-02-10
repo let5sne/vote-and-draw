@@ -5,7 +5,10 @@ dist
 *.md
 !DEPLOY.md
 .env
+.env.*
+!.env.example
 .env.local
+.env.*.local
 *.log
 .DS_Store
 coverage

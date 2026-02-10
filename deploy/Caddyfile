@@ -1,8 +1,8 @@
 {
-    email let5sne@gmail.com
+    email your-email@example.com
 }
 
-2026.cptp.let5see.xyz {
+your-domain.com {
     # Screen client (must be before mobile to match first)
     handle /screen* {
         root * /srv/screen

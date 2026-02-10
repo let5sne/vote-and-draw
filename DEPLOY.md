@@ -20,7 +20,8 @@ scp -r company-celebration2 user@your-server:/opt/
 复制环境变量模板并配置：
 
 ```bash
-cp .env.example .env
+cp .env.production.example .env.production
+cp packages/server/.env.example packages/server/.env
 ```
 
 编辑 `.env` 文件，配置微信开放平台参数：

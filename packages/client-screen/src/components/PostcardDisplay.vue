@@ -92,7 +92,7 @@ function getAwardName(type: string): string {
     <div class="postcard-body">
       <!-- 邮票 (右上角) -->
       <div class="postage-stamp">
-        <img src="/Users/yuanjiantsui/.gemini/antigravity/brain/0695d84c-9b47-48d6-aefb-6d219a9324c4/year_of_horse_stamp_1768535779377.png" alt="Stamp" />
+        <img src="@/assets/images/stamp-horse-2026.png" alt="Stamp" />
       </div>
 
       <!-- 邮编框 (左上角) -->

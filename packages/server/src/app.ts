@@ -15,6 +15,8 @@ import scanRoutes from './routes/scan.routes';
 import wechatRoutes from './routes/wechat.routes';
 import wechatMpRoutes from './routes/wechat-mp.routes';
 import publicRoutes from './routes/public.routes';
+import checkinRoutes from './routes/checkin.routes';
+import devRoutes from './routes/dev.routes';
 
 // ES Module __dirname equivalent
 const __filename = fileURLToPath(import.meta.url);
@@ -36,11 +38,11 @@ app.use(
         'http://192.168.1.5:5174',
       ];
 
-      if (allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
         console.log('CORS blocked origin:', origin);
-        callback(null, true); // Allow all for development
+        callback(new Error('Not allowed by CORS'));
       }
     },
     credentials: true,
@@ -75,6 +77,13 @@ app.use('/api/scan', scanRoutes);
 app.use('/api/wechat', wechatRoutes);
 app.use('/api/mp', wechatMpRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/checkin', checkinRoutes);
+
+// Dev routes - only in non-production
+if (config.nodeEnv !== 'production') {
+  app.use('/api/dev', devRoutes);
+  logger.info('Dev routes enabled (non-production mode)');
+}
 
 // 404 handler
 app.use((_req, res) => {
